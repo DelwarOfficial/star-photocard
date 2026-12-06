@@ -47,7 +47,7 @@ Redirecting this brief toward generic aesthetics is failure.
 
 ## Card model
 
-- Portrait 1080 × 1350 canvas (4:5, artwork 1600 × 2000); every layer position lives in
+- Portrait 1080 × 1350 canvas (4:5) for artwork and PNG exports. Every layer position lives in
   `src/config/templates.ts` in intrinsic pixels — no magic numbers in
   components, CSS, or the exporter. Preview, drag bounds, and export must
   agree through the shared contain-and-center geometry function; text/QR layer styles

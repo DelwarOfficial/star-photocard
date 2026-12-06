@@ -1,6 +1,6 @@
 import html2canvas from 'html2canvas';
-import { EXPORT_HEIGHT, EXPORT_WIDTH, getTemplate, resolveTemplate } from '../../config/templates';
-import { effectivePhotoFit, photoGeometry } from './geometry';
+import { EXPORT_SCALE, getTemplate, resolveTemplate } from '../../config/templates';
+import { effectivePhotoFit, framedPhotoGeometry } from './geometry';
 import { titleFits } from './titleBounds';
 import { tokenizeTitle } from './highlightTitle';
 import { hasTag } from './photoTag';
@@ -9,8 +9,7 @@ import { decodeImage, waitForFonts, type CardRenderer, type ExportSnapshot } fro
 
 /**
  * html2canvas renderer behind the CardRenderer interface.
- * Uses the shared photo-geometry function (per-template fit) instead of object-fit + transforms
- * so preview, bounds and export agree. Animated GIF input exports its decoded
+ * Uses the same bounded photo geometry as the preview. Animated GIF input exports its decoded
  * first frame (browser decoding behavior); documented in README.
  *
  * Text and QR layers take their styles from layerStyles.ts, the same
@@ -71,7 +70,7 @@ export class Html2CanvasRenderer implements CardRenderer {
       // Photo layer with explicit geometry in the card's effective fit (cards without a photo window skip it).
       const photoViewport = template.photo;
       if (photoViewport && photoImg) {
-        const drawn = photoGeometry(
+        const drawn = framedPhotoGeometry(
           { width: photoImg.naturalWidth || 1920, height: photoImg.naturalHeight || 1080 },
           photoViewport,
           snapshot.state.imageScale,
@@ -159,8 +158,7 @@ export class Html2CanvasRenderer implements CardRenderer {
       if (!titleFits(title, snapshot.state.titlePosition, template.titleRegion)) throw new Error('HEADLINE_OVERFLOW');
       const canvas = await html2canvas(card, {
         backgroundColor: '#ffffff',
-        // Render the 1080-wide layout at 1600 / 1080: vector text re-rasterised, images sampled at full size.
-        scale: EXPORT_WIDTH / canvasWidth,
+        scale: EXPORT_SCALE,
         useCORS: true,
         allowTaint: false,
         width: canvasWidth,
@@ -168,14 +166,7 @@ export class Html2CanvasRenderer implements CardRenderer {
         windowWidth: canvasWidth,
         windowHeight: canvasHeight,
       });
-      const output = document.createElement('canvas');
-      output.width = EXPORT_WIDTH;
-      output.height = EXPORT_HEIGHT;
-      const ctx = output.getContext('2d');
-      if (!ctx) throw new Error('EXPORT_FAILED');
-      ctx.imageSmoothingQuality = 'high';
-      ctx.drawImage(canvas, 0, 0, EXPORT_WIDTH, EXPORT_HEIGHT);
-      const blob = await new Promise<Blob | null>((resolve) => output.toBlob(resolve, 'image/png'));
+      const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
       if (!blob) throw new Error('EXPORT_FAILED');
       return blob;
     } finally {

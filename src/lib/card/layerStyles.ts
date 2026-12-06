@@ -14,6 +14,7 @@ const TITLE_LINE_HEIGHT = 1.3;
 export const CARD_TEXT_WEIGHT = 600;
 const PHOTO_TITLE_SHADOW = '0 3px 10px rgba(0,0,0,.75)';
 const QR_RADIUS = 10;
+export const AD_MATTE = '#10151e';
 
 export function dateStyle(template: TemplateDefinition): LayerStyle {
   return {
@@ -146,8 +147,7 @@ export function qrStyle(template: TemplateDefinition, state: CardState): LayerSt
 }
 
 /**
- * Ad strip box: covers the artwork's placeholder text in white, so letterboxing reads as
- * a clean white band. Fixed slot — no drag, zoom or offset.
+ * The matte covers the baked placeholder and fills any gaps around the contained ad.
  */
 export function adSlotStyle(template: TemplateDefinition): LayerStyle {
   const slot = adSlot(template);
@@ -158,7 +158,7 @@ export function adSlotStyle(template: TemplateDefinition): LayerStyle {
     width: slot.width,
     height: slot.height,
     overflow: 'hidden',
-    background: '#ffffff',
+    background: AD_MATTE,
     // Above the artwork (.card-template is z-index 5), below the text layers (10+).
     // The export has no z-index stacking: it appends the slot after the artwork instead.
     zIndex: 6,

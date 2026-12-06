@@ -1,4 +1,4 @@
-> Current implementation (2026-10-09): portrait 1080x1350 layout, 1600x2000 PNG, self-hosted StarNews SemiBold 600, today's editable Asia/Dhaka Bengali date (auto-filled after hydration), contain-and-center photos. Missing/rejected article images use the bundled demo; approved images are retained as browser Blob URLs. README and src/config/templates.ts are authoritative. Older square/Black/Bold/publication-date/cover specifications below are historical and superseded.
+> Current implementation: portrait 1080x1350 layout and PNG export, self-hosted StarNews SemiBold 600, today's editable Asia/Dhaka Bengali date (auto-filled after hydration), contain-and-center photos. Missing/rejected article images use the bundled demo; approved images are retained as browser Blob URLs. README and src/config/templates.ts are authoritative. Older square/Black/Bold/publication-date/cover specifications below are historical and superseded.
 
 # Migration Parity Ledger
 
@@ -78,7 +78,7 @@ Implementation in progress on 2026-09-05. The legacy WordPress plugin was delete
 
 ## Portrait reference cards + two-mode creation flow (2026-10-09)
 
-Canvas is now **1080 × 1350** (4:5), matching the 1600 × 2000 artwork. Registry values are written in artwork pixels and scaled once (`ARTWORK_SCALE = 1080 / 1600`) in `src/config/templates.ts`. Sources: transparency/pill/icon measurements of the blank PNGs plus headline/QR/date measurements of the owner's six reference cards.
+The **1080 × 1350** canvas (4:5) matches the artwork and PNG output. Registry values in `src/config/templates.ts` map directly to artwork pixels. Sources: transparency/pill/icon measurements of the blank PNGs plus headline/QR/date measurements of the owner's six reference cards.
 
 | id | mode | photo window (1080 space) | title box top / width / size | pill | QR | meta rows |
 |---|---|---|---|---|---|---|

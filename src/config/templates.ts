@@ -9,17 +9,13 @@ export type PhotoFit = 'contain' | 'cover';
 /** Article cards are filled from a fetched URL; custom cards are written from scratch. */
 export type CardMode = 'article' | 'custom';
 
-/** Every card exports at 1080 × 1350 (4:5 portrait, the reference cards' ratio). */
+/** Card layout and artwork share a 1080 × 1350 canvas. */
 export const CARD_WIDTH = 1080;
 export const CARD_HEIGHT = 1350;
 
-/**
- * Exported PNG size: the artwork's native 1600 × 2000. Layout stays in the
- * 1080-wide layout space above; the exporter renders it at 1600 / 1080 so
- * text and the QR are redrawn sharp and the artwork and photo keep full detail.
- */
-export const EXPORT_WIDTH = 1600;
-export const EXPORT_HEIGHT = 2000;
+/** Export, layout and artwork use the same 1080 × 1350 pixels at 1:1. */
+export const EXPORT_WIDTH = CARD_WIDTH;
+export const EXPORT_HEIGHT = CARD_HEIGHT;
 export const EXPORT_SCALE = EXPORT_WIDTH / CARD_WIDTH;
 
 /** Root domain; the QR target for custom cards, which have no reference article URL. */
@@ -62,7 +58,7 @@ export type TemplateDefinition = Readonly<{
   titleShadow: boolean;
   /** Colour for *highlighted* words; null renders highlights in titleColor (no emphasis). */
   highlightColor: string | null;
-  /** White QR box left of the meta stack; null hides the QR for that card. */
+  /** White QR box aligned with the meta stack; null hides the QR for that card. */
   qr: (Rect & Readonly<{ inset: number }>) | null;
   /** Rows in the baked meta stack (url, date, "বিস্তারিত কমেন্টে"). */
   metaRows: 2 | 3;
@@ -71,10 +67,8 @@ export type TemplateDefinition = Readonly<{
 }>;
 
 /**
- * Ad mode: a separate artwork with a white strip baked into the bottom of the same
- * 1600 × 2000 card. Its footer (logo, url, date icon) sits exactly one strip higher,
- * so the date and QR shift is derived from `stripHeight` alone (see resolveTemplate).
- * `layout` holds the other boxes the ad artwork moved, re-measured from the ad PNG.
+ * Ad mode uses a separate 1080 × 1350 artwork with a white strip at the bottom.
+ * Variants can override the default footer shift with measured positions.
  */
 export type AdVariant = Readonly<{
   /** Public path of the ad artwork. */
@@ -88,71 +82,41 @@ export type AdVariant = Readonly<{
   layout: Partial<Pick<TemplateDefinition, 'photo' | 'photoTag' | 'photoCredit' | 'titleRegion' | 'title' | 'date' | 'qr'>>;
 }>;
 
-/**
- * The artwork is 1600 × 2000. Positions below are written in those artwork
- * pixels — measured from the blank PNGs (transparent photo windows, pill
- * boxes, meta icons) and the owner's reference cards (headline lines, QR
- * boxes, date text) — and scaled once to the 1080 × 1350 export canvas.
- */
-const ARTWORK_SCALE = CARD_WIDTH / 1600;
-const a = (artworkPx: number): number => Math.round(artworkPx * ARTWORK_SCALE);
-const rect = (x: number, y: number, width: number, height: number): Rect => ({
-  x: a(x),
-  y: a(y),
-  width: a(width),
-  height: a(height),
-});
-
+// Layout coordinates map 1:1 to pixels in the 1080 × 1350 PNGs.
+const rect = (x: number, y: number, width: number, height: number): Rect => ({ x, y, width, height });
 const canvas: Size = { width: CARD_WIDTH, height: CARD_HEIGHT };
+const photoWindow = (top: number, bottom: number) => rect(0, top, CARD_WIDTH, bottom - top);
 
-// Measured from the reference cards' highlighted words (the pill yellow is baked into the artwork).
 const HIGHLIGHT_YELLOW = '#FFF200';
 const WHITE = '#FFFFFF';
 const BLACK = '#000000';
 
-/** Date text starts right of the baked calendar icon (icon x ≈ 1238–1265). */
-const dateAt = (top: number) => ({ x: a(1284), y: a(top), width: a(300), fontSize: a(30) });
-/**
- * Headline size range in layout px. 75 is every template's default: about two lines for a
- * typical headline in the widened boxes below; larger sizes or longer headlines wrap to three.
- */
+// Centre the 23 px date line alongside the baked calendar icon.
+const dateLeft = (iconCenter: number, textX = 80) => ({ x: textX, y: iconCenter - 12, width: 203, fontSize: 20 });
+
 export const TITLE_FONT_MIN = 30;
 export const TITLE_FONT_MAX = 120;
 export const TITLE_FONT_DEFAULT = 75;
-/** Headline box; x/width are artwork px (≈ 60 layout px side margins keep text clear of the edges). */
+
 const title = (x: number, y: number, width: number) => ({
-  x: a(x),
-  y: a(y),
-  width: a(width),
+  x,
+  y,
+  width,
   defaultFontSize: TITLE_FONT_DEFAULT,
   maxFontSize: TITLE_FONT_MAX,
 });
-const qrAt = (x: number, y: number) => ({ ...rect(x, y, 131, 131), inset: a(10) });
-/**
- * Redesigned footer: url/date/link stack bottom-left, logo centred, QR bottom-right.
- * Date text starts at the stack's text column (x 122, right of the baked icons at 75–99);
- * `top` = calendar-icon centre − half the 34.5 px text box (artwork px).
- */
-const dateLeft = (top: number, textX = 122) => ({ x: a(textX), y: a(top), width: a(300), fontSize: a(30) });
-/** QR in layout px (design spec), same 131 px box as qrAt. */
-const qrLayout = (x: number, y: number) => ({ x, y, width: a(131), height: a(131), inset: a(10) });
-/** Every redesigned card: QR centred on the 3-row meta stack, 42 px clear of the right edge. */
-const QR_REDESIGN = qrLayout(950, 1230);
-const pillAt = (y: number) => ({ ...rect(681, y, 236, 73), fontSize: a(44) });
-/** Credit tag box is ≈ 50 artwork px tall (28px text + padding); keep 24px off the photo edge. */
-const CREDIT_HEIGHT = 50;
-const creditAt = (x: number, y: number) => ({ x: a(x), y: a(y), fontSize: a(28) });
-const creditAbove = (photoBottom: number) => creditAt(32, photoBottom - 24 - CREDIT_HEIGHT);
 
-/**
- * The ad strip is 148 of the artwork's 2000 px (rows 1852–2000; every ad footer moved up
- * by exactly 148). 148 × 1080 / 1600 ≈ 100 layout px — the "1080px × 100px" printed on the
- * placeholder — and 148 px tall in the 1600-wide export, so the recommended creative is 1600 × 148.
- */
-const AD_STRIP_ARTWORK = 148;
-export const AD_STRIP_HEIGHT = a(AD_STRIP_ARTWORK);
-/** Recommended ad creative size in export pixels (full card width × strip). */
-export const AD_CREATIVE_SIZE: Size = { width: EXPORT_WIDTH, height: AD_STRIP_ARTWORK };
+// Align the QR with the meta rows, in the open space to the right of the logo.
+const qrAt = (stackCenter: number) => ({ ...rect(950, stackCenter - 44, 88, 88), inset: 7 });
+const pillAt = (x: number, y: number, width: number, height: number) => ({ ...rect(x, y, width, height), fontSize: 30 });
+const creditAt = (y: number) => ({ x: 22, y, fontSize: 19 });
+// The credit box is 35 px tall with padding. Leave 16 px below it.
+const creditAbove = (bottom: number) => creditAt(bottom - 51);
+
+/** The ad strip occupies rows 1185–1349 in layout and artwork pixels. */
+export const AD_STRIP_HEIGHT = 165;
+/** Recommended ad creative size in export pixels. */
+export const AD_CREATIVE_SIZE: Size = { width: EXPORT_WIDTH, height: Math.round(AD_STRIP_HEIGHT * EXPORT_SCALE) };
 const adVariant = (artwork: string, layout: AdVariant['layout'] = {}): AdVariant => ({
   artwork,
   stripHeight: AD_STRIP_HEIGHT,
@@ -169,26 +133,28 @@ export const templates: readonly TemplateDefinition[] = [
     mode: 'article',
     requiresImage: false,
     canvas,
-    photo: rect(0, 0, 1600, 964),
+    photo: photoWindow(0, 650),
     photoFit: 'cover',
-    date: dateLeft(1870), // calendar icon rows 1875–1900
+    date: dateLeft(1275),
     dateAlign: 'left',
     dateColor: WHITE,
-    photoTag: pillAt(927), // redesigned art: pill straddles the photo edge (927–1000)
-    // Bottom-left of the photo (0–964).
-    photoCredit: creditAbove(964),
-    titleRegion: rect(80, 1120, 1440, 520),
-    title: title(96, 1158, 1408),
+    photoTag: pillAt(461, 626, 159, 49),
+    photoCredit: creditAbove(626),
+    titleRegion: rect(48, 696, 984, 484),
+    title: title(60, 720, 960),
     titleColor: WHITE,
     titleShadow: false,
     highlightColor: HIGHLIGHT_YELLOW,
-    qr: QR_REDESIGN,
+    qr: qrAt(1273),
     metaRows: 3,
-    // Ad art: same photo window; the pill rides up 101 px onto the photo edge and the panel ends at 1555.
     ad: adVariant('/templates/ad-common-card.png', {
-      photoTag: pillAt(927),
-      titleRegion: rect(80, 1019, 1440, 526),
-      title: title(96, 1057, 1408),
+      photo: photoWindow(0, 627),
+      date: dateLeft(1132),
+      photoTag: pillAt(461, 602, 159, 49),
+      photoCredit: creditAbove(602),
+      titleRegion: rect(48, 668, 984, 382),
+      title: title(60, 686, 960),
+      qr: qrAt(1130),
     }),
   },
   {
@@ -200,28 +166,27 @@ export const templates: readonly TemplateDefinition[] = [
     mode: 'article',
     requiresImage: false,
     canvas,
-    photo: rect(0, 0, 1600, 966),
+    photo: photoWindow(0, 650),
     photoFit: 'cover',
-    date: dateLeft(1870), // calendar icon rows 1875–1900
+    date: dateLeft(1275),
     dateAlign: 'left',
     dateColor: WHITE,
-    photoTag: null, // artwork ships no yellow pill — the category is never shown
-    photoCredit: creditAbove(966),
-    titleRegion: rect(80, 1019, 1440, 526),
-    title: title(96, 1057, 1408),
+    photoTag: null,
+    photoCredit: creditAbove(650),
+    titleRegion: rect(48, 670, 984, 510),
+    title: title(60, 700, 960),
     titleColor: WHITE,
     titleShadow: false,
     highlightColor: HIGHLIGHT_YELLOW,
-    // Centred on the 2-row meta stack (url ≈ 1810, date ≈ 1862), as on just-in.
-    qr: QR_REDESIGN,
+    qr: qrAt(1258),
     metaRows: 2,
-    // Ad art: photo ends at 962; the panel ends at 1476 above the lifted footer.
     ad: adVariant('/templates/ad-common-card-without-details.png', {
-      photo: rect(0, 0, 1600, 962),
-      titleRegion: rect(80, 1019, 1440, 440),
-      // This ad artwork still has the old right-hand meta stack (url ≈ 1662, date ≈ 1714).
-      date: dateAt(1858 - AD_STRIP_ARTWORK),
-      qr: qrAt(1066, 1771 - AD_STRIP_ARTWORK),
+      photo: photoWindow(0, 653),
+      date: dateLeft(1132),
+      photoCredit: creditAbove(653),
+      titleRegion: rect(48, 671, 984, 287),
+      title: title(60, 691, 960),
+      qr: qrAt(1130),
     }),
   },
   {
@@ -233,29 +198,29 @@ export const templates: readonly TemplateDefinition[] = [
     mode: 'article',
     requiresImage: false,
     canvas,
-    photo: rect(0, 799, 1600, 963), // redesigned art: window 799–1762
+    photo: photoWindow(540, 1190),
     photoFit: 'cover',
-    date: dateLeft(1870), // calendar icon rows 1875–1900
+    date: dateLeft(1275),
     dateAlign: 'left',
     dateColor: WHITE,
-    photoTag: pillAt(141),
-    // Bottom-left of the photo (799–1762).
-    photoCredit: creditAbove(1762),
-    // Starts just under the pill (141–214) so three lines still clear the photo at 723.
-    titleRegion: rect(80, 232, 1440, 468),
-    title: title(96, 250, 1408),
+    photoTag: pillAt(460, 95, 160, 49),
+    photoCredit: creditAbove(1190),
+    titleRegion: rect(48, 160, 984, 362),
+    title: title(60, 181, 960),
     titleColor: WHITE,
     titleShadow: false,
     highlightColor: HIGHLIGHT_YELLOW,
-    qr: QR_REDESIGN,
+    qr: qrAt(1273),
     metaRows: 3,
-    // Ad art: the whole stack moved up 74 px (pill 67, photo 652–1615).
     ad: adVariant('/templates/ad-common-card-bottom.png', {
-      photo: rect(0, 652, 1600, 963),
-      photoTag: pillAt(67),
-      photoCredit: creditAbove(1615),
-      titleRegion: rect(80, 158, 1440, 482),
-      title: title(96, 176, 1408),
+      // The gradient over the photo ends at row 1062.
+      photo: photoWindow(429, 1062),
+      date: dateLeft(1132),
+      photoTag: pillAt(460, 44, 159, 48),
+      photoCredit: creditAbove(1062),
+      titleRegion: rect(48, 105, 984, 312),
+      title: title(60, 115, 960),
+      qr: qrAt(1130),
     }),
   },
   {
@@ -267,26 +232,25 @@ export const templates: readonly TemplateDefinition[] = [
     mode: 'article',
     requiresImage: false,
     canvas,
-    photo: rect(0, 0, 1600, 2000),
-    // Full-bleed: the photo must reach every edge, as in the reference cards.
+    photo: photoWindow(0, CARD_HEIGHT),
     photoFit: 'cover',
-    date: dateLeft(1870), // calendar icon rows 1875–1900
+    date: dateLeft(1275),
     dateAlign: 'left',
     dateColor: WHITE,
     photoTag: null,
-    // Headline is at the top; credit sits bottom-left, above the logo/meta footer.
-    photoCredit: creditAt(32, 1690),
-    titleRegion: rect(56, 80, 1488, 1000),
-    title: title(80, 124, 1440),
+    photoCredit: creditAbove(1224),
+    titleRegion: rect(48, 58, 984, 522),
+    title: title(60, 80, 960),
     titleColor: WHITE,
     titleShadow: true,
     highlightColor: HIGHLIGHT_YELLOW,
-    qr: QR_REDESIGN,
+    qr: qrAt(1273),
     metaRows: 3,
-    // Ad art: the photo stops at the strip; headline unchanged, credit follows the footer up.
     ad: adVariant('/templates/ad-special-card-top.png', {
-      photo: rect(0, 0, 1600, 1852),
-      photoCredit: creditAt(32, 1690 - AD_STRIP_ARTWORK),
+      photo: photoWindow(0, 1185),
+      date: dateLeft(1133),
+      photoCredit: creditAbove(1088),
+      qr: qrAt(1131),
     }),
   },
   {
@@ -298,30 +262,26 @@ export const templates: readonly TemplateDefinition[] = [
     mode: 'article',
     requiresImage: false,
     canvas,
-    photo: rect(0, 0, 1600, 2000),
-    // Full-bleed: the photo must reach every edge, as in the reference cards.
+    photo: photoWindow(0, CARD_HEIGHT),
     photoFit: 'cover',
-    date: dateLeft(1886), // this artwork's stack sits 15 px lower (icon 1890–1916)
+    date: dateLeft(1285),
     dateAlign: 'left',
     dateColor: WHITE,
     photoTag: null,
-    // Headline and footer fill the bottom; credit goes top-left.
-    photoCredit: creditAt(32, 32),
-    // Two lines sit low on the photo; a third still clears the footer logo (≈ 1796).
-    titleRegion: rect(56, 1180, 1488, 605),
-    title: title(80, 1340, 1440),
+    photoCredit: creditAt(22),
+    titleRegion: rect(48, 765, 984, 470),
+    title: title(60, 927, 960),
     titleColor: WHITE,
     titleShadow: true,
     highlightColor: HIGHLIGHT_YELLOW,
-    qr: QR_REDESIGN,
+    qr: qrAt(1283),
     metaRows: 3,
-    // Ad art: photo stops at the strip; headline block moves up with the footer.
     ad: adVariant('/templates/ad-special-card-bottom.png', {
-      photo: rect(0, 0, 1600, 1852),
-      titleRegion: rect(56, 1180 - AD_STRIP_ARTWORK, 1488, 605),
-      title: title(80, 1340 - AD_STRIP_ARTWORK, 1440),
-      // Footer here moved 174 px, not 148: calendar icon 1716–1742.
-      date: dateLeft(1712),
+      photo: photoWindow(0, 1185),
+      date: dateLeft(1130),
+      titleRegion: rect(48, 630, 984, 451),
+      title: title(60, 778, 960),
+      qr: qrAt(1128),
     }),
   },
   {
@@ -333,32 +293,29 @@ export const templates: readonly TemplateDefinition[] = [
     mode: 'custom',
     requiresImage: true,
     canvas,
-    photo: rect(0, 0, 1600, 1255),
+    photo: photoWindow(0, 847),
     photoFit: 'cover',
-    date: dateLeft(1914, 104), // two-row stack drawn further left: icons 58–82, text from 104; calendar 1919–1944
+    date: dateLeft(1304, 69),
     dateAlign: 'left',
     dateColor: WHITE,
-    // The pill text "সদ্য প্রাপ্ত" is baked into the artwork; a user tag would overlay it.
     photoTag: null,
-    // Bottom-left of the photo (0–1255), clear of the centred "সদ্য প্রাপ্ত" pill.
-    photoCredit: creditAbove(1224), // redesigned art: photo shows through to 1224
-    // Directly under the "সদ্য প্রাপ্ত" pill (bottom ≈ 1297), down to the footer logo (≈ 1748).
-    titleRegion: rect(56, 1300, 1488, 450),
-    title: title(80, 1310, 1440),
+    photoCredit: creditAbove(826),
+    titleRegion: rect(48, 875, 984, 373),
+    title: title(60, 899, 960),
     titleColor: WHITE,
     titleShadow: false,
     highlightColor: null,
-    // Centred on the 2-row meta stack (url ≈ 1810, date ≈ 1862), left of the icons.
-    qr: QR_REDESIGN,
+    qr: qrAt(1286),
     metaRows: 2,
-    // Ad art: the red panel and "সদ্য প্রাপ্ত" pill moved up 148 px, so the photo ends at 1107.
     ad: adVariant('/templates/ad-just-in.png', {
-      photo: rect(0, 0, 1600, 1255 - AD_STRIP_ARTWORK),
-      photoCredit: creditAbove(1075), // ad art: photo shows through to 1075
-      titleRegion: rect(56, 1300 - AD_STRIP_ARTWORK, 1488, 450),
-      title: title(80, 1310 - AD_STRIP_ARTWORK, 1440),
-      // Footer here moved 172 px, not 148: calendar icon 1746–1772.
-      date: dateLeft(1742),
+      // Include the gradient up to the red panel.
+      photo: photoWindow(0, 715),
+      date: dateLeft(1155),
+      photoCredit: creditAbove(694),
+      titleRegion: rect(48, 744, 984, 329),
+      title: title(60, 755, 960),
+      // Leave clearance above the ad strip where the date sits lower on this artwork.
+      qr: qrAt(1125),
     }),
   },
   {
@@ -372,26 +329,24 @@ export const templates: readonly TemplateDefinition[] = [
     canvas,
     photo: null,
     photoFit: 'cover', // no photo window; unused
-    // Design spec (77, 1276): text column 114, beside the calendar icon (x 74–96, y 1892–1918).
-    // The ad art's icon sits at 1746–1771, so the automatic −148 shift (→ 1742) lands on it.
-    date: dateLeft(1890, 114),
+    date: dateLeft(1287),
     dateAlign: 'left',
     dateColor: BLACK,
     photoTag: null,
     photoCredit: null,
-    titleRegion: rect(64, 330, 1472, 1300),
-    title: title(96, 393, 1408),
+    // The editable headline sits above the baked Breaking News lettering.
+    titleRegion: rect(48, 440, 984, 458),
+    title: title(60, 521, 960),
     titleColor: BLACK,
     titleShadow: false,
-    // Yellow on the yellow card would vanish; emphasis stays black.
     highlightColor: null,
-    // Same QR spot as the other redesigned cards; right side is empty from x 984 (logo end).
-    qr: QR_REDESIGN,
+    qr: qrAt(1270),
     metaRows: 2,
-    // Ad art: star and baked "ব্রেকিং নিউজ" are 82 px higher.
     ad: adVariant('/templates/ad-breaking-news.png', {
-      titleRegion: rect(64, 330 - 82, 1472, 1300),
-      title: title(96, 393 - 82, 1408),
+      date: dateLeft(1145),
+      titleRegion: rect(48, 348, 984, 457),
+      title: title(60, 430, 960),
+      qr: qrAt(1127),
     }),
   },
 ];
@@ -404,7 +359,7 @@ export function getTemplate(id: string): TemplateDefinition {
 
 /**
  * The template as it is drawn: with ad mode on, the ad artwork, its re-measured boxes, and
- * the date and QR lifted by the strip height. Everything (preview, bounds, export) reads this.
+ * the default footer shift. Preview, bounds and export use the resolved template.
  */
 export function resolveTemplate(template: TemplateDefinition, adVisible: boolean): TemplateDefinition {
   if (!adVisible) return template;

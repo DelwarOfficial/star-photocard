@@ -73,12 +73,14 @@ test('live /country/25819: category সারা দেশ, image in preview + e
     const g = c.getContext('2d')!;
     g.drawImage(i, 0, 0);
     let dark = 0;
-    const d = g.getImageData(690, 1037, 220, 55).data; // photo-top pill zone, 1600-space
+    // Photo-top pill and photo centre converted from 1600-wide export pixels by 1080/1600.
+    const d = g.getImageData(466, 629, 148, 42).data;
     for (let k = 0; k < d.length; k += 4) if (d[k]! + d[k + 1]! + d[k + 2]! < 200) dark += 1;
-    return { size: `${i.width}x${i.height}`, photoCentre: Array.from(g.getImageData(800, 482, 1, 1).data.slice(0, 3)), pillTextPixels: dark };
+    return { size: `${i.width}x${i.height}`, photoCentre: Array.from(g.getImageData(540, 325, 1, 1).data.slice(0, 3)), pillTextPixels: dark };
   }, `data:image/png;base64,${png.toString('base64')}`);
   console.log('LIVE', JSON.stringify({ natural, centre, exported, problems }));
   for (let k = 0; k < 3; k += 1) expect(Math.abs(exported.photoCentre[k]! - centre[k]!)).toBeLessThan(40);
+  expect(exported.size).toBe('1080x1350');
   expect(exported.pillTextPixels).toBeGreaterThan(50);
   expect(problems).toEqual([]);
 });

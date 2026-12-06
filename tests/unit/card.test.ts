@@ -38,13 +38,46 @@ describe('card geometry', () => {
     expect(drawn.x).toBeCloseTo(1 + (1080 - 2160) / 2 + 10, 5);
     expect(drawn.y).toBeCloseTo(1 + (730 - 2160) / 2 - 5, 5);
   });
-  it('clamps photo offsets so the viewport stays covered', () => {
-    const viewport = { x: 1, y: 1, width: 1080, height: 730 };
-    const clamped = clampPhotoOffset({ width: 1920, height: 1080 }, viewport, 1, { x: 5000, y: -5000 });
-    const redrawn = coverGeometry({ width: 1920, height: 1080 }, viewport, 1, clamped);
-    expect(redrawn.x).toBeLessThanOrEqual(viewport.x + 1e-6);
-    expect(redrawn.y).toBeLessThanOrEqual(viewport.y + 1e-6);
-    expect(redrawn.x + redrawn.width).toBeGreaterThanOrEqual(viewport.x + viewport.width - 1e-6);
+  it.each([
+    [{ width: 1920, height: 500 }, { x: 0, y: 0, width: 1080, height: 627 }],
+    [{ width: 600, height: 1400 }, { x: 0, y: 429, width: 1080, height: 633 }],
+    [{ width: 1080, height: 1350 }, { x: 0, y: 0, width: 1080, height: 1350 }],
+  ])('keeps cover full and contain unclipped for %j in %j', (image, viewport) => {
+    const base = coverGeometry(image, viewport);
+    for (const zoom of [1, 1.1, 1.5, 2, ZOOM_MAX]) {
+      for (const direction of [-1, 1]) {
+        const target = { x: direction * 5000, y: -direction * 5000 };
+        const offset = clampPhotoOffset(image, viewport, zoom, target);
+        expect(Math.abs(offset.x)).toBeCloseTo(base.width * (zoom - 1) / 2);
+        expect(Math.abs(offset.y)).toBeCloseTo(base.height * (zoom - 1) / 2);
+        const cover = coverGeometry(image, viewport, zoom, offset);
+        expect(cover.x).toBeLessThanOrEqual(viewport.x + 1e-6);
+        expect(cover.y).toBeLessThanOrEqual(viewport.y + 1e-6);
+        expect(cover.x + cover.width).toBeGreaterThanOrEqual(viewport.x + viewport.width - 1e-6);
+        expect(cover.y + cover.height).toBeGreaterThanOrEqual(viewport.y + viewport.height - 1e-6);
+
+        const containedOffset = clampPhotoOffset(image, viewport, zoom, target, 'contain');
+        const contain = photoGeometry(image, viewport, zoom, containedOffset, 'contain');
+        expect(contain.x).toBeGreaterThanOrEqual(viewport.x - 1e-6);
+        expect(contain.y).toBeGreaterThanOrEqual(viewport.y - 1e-6);
+        expect(contain.x + contain.width).toBeLessThanOrEqual(viewport.x + viewport.width + 1e-6);
+        expect(contain.y + contain.height).toBeLessThanOrEqual(viewport.y + viewport.height + 1e-6);
+      }
+    }
+  });
+  it('locks both cover axes at default zoom and reverses equal nudges within the available pan', () => {
+    const viewport = { x: 0, y: 0, width: 1080, height: 650 };
+    const image = { width: 1800, height: 600 };
+    const center = { x: 0, y: 0 };
+    expect(clampPhotoOffset(image, viewport, 1, { x: -10, y: 10 })).toEqual(center);
+    for (const fit of ['cover', 'contain'] as const) {
+      const left = clampPhotoOffset(image, viewport, 1.5, { x: -10, y: -10 }, fit);
+      expect(left).toEqual({ x: fit === 'cover' ? -10 : 0, y: -10 });
+      expect(clampPhotoOffset(image, viewport, 1.5, { x: left.x + 10, y: left.y + 10 }, fit)).toEqual(center);
+      const dragged = clampPhotoOffset(image, viewport, 1.5, { x: 0.1, y: -0.3 }, fit);
+      const nudged = clampPhotoOffset(image, viewport, 1.5, { x: dragged.x - 10, y: dragged.y - 10 }, fit);
+      expect(clampPhotoOffset(image, viewport, 1.5, { x: nudged.x + 10, y: nudged.y + 10 }, fit)).toEqual(dragged);
+    }
   });
   it('keeps title and QR inside the active canvas', () => {
     // Default canvas is the 1080 × 1350 portrait card.
@@ -206,10 +239,10 @@ describe('photo fit', () => {
 });
 
 describe('template registry', () => {
-  it('exports at the artwork-native 1600 × 2000, same 4:5 shape as the layout', () => {
-    expect([EXPORT_WIDTH, EXPORT_HEIGHT]).toEqual([1600, 2000]);
+  it('exports at the native 1080 × 1350 layout size', () => {
+    expect([EXPORT_WIDTH, EXPORT_HEIGHT]).toEqual([1080, 1350]);
     expect(EXPORT_HEIGHT / EXPORT_WIDTH).toBeCloseTo(CARD_HEIGHT / CARD_WIDTH, 10);
-    expect(EXPORT_SCALE).toBeCloseTo(1600 / 1080, 10);
+    expect(EXPORT_SCALE).toBe(1);
   });
   it('ships seven 1080 × 1350 templates with layers inside their canvas', () => {
     expect(CARD_WIDTH).toBe(1080);
@@ -232,6 +265,7 @@ describe('template registry', () => {
     for (const template of templates) {
       const { canvas } = template;
       expect(canvas).toEqual({ width: 1080, height: 1350 });
+      inside(template.titleRegion, canvas);
       if (template.photo) inside(template.photo, canvas);
       if (template.qr) inside(template.qr, canvas);
       if (template.photoTag) inside(template.photoTag, canvas);

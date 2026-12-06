@@ -12,6 +12,7 @@ export function RangeField(props: {
   value: number;
   display: string;
   onChange: (value: number) => void;
+  disabled?: boolean;
   before?: ReactNode;
   after?: ReactNode;
 }) {
@@ -29,6 +30,7 @@ export function RangeField(props: {
             max={props.max}
             step={props.step}
             value={props.value}
+            disabled={props.disabled}
             aria-valuetext={props.display}
             onChange={(e) => props.onChange(Number(e.target.value))}
           />
@@ -125,7 +127,7 @@ export function SectionHead(props: { id: string; step: number; title: string; hi
         {props.step}
       </span>
       <span className="section-title">
-        {/* Heading semantics so screen-reader users can jump between the four steps. */}
+        {/* Heading semantics let screen-reader users jump between steps. */}
         <span role="heading" aria-level={2}>
           <span className="visually-hidden">{props.step}. </span>
           {props.title}

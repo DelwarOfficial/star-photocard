@@ -48,7 +48,7 @@ export function clampFontSize(size: number): number {
   return Math.min(TITLE_FONT_MAX, Math.max(TITLE_FONT_MIN, Math.round(size)));
 }
 
-/** Photo zoom bounds: 1 = contain the whole photo; 3 = triple. */
+/** Cover zoom bounds: 1 = default framing; 3 = triple. */
 export const ZOOM_MIN = 1;
 export const ZOOM_MAX = 3;
 export const ZOOM_STEP = 0.1;

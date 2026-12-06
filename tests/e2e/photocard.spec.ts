@@ -5,9 +5,9 @@ import QRCode from 'qrcode';
 import { todayBanglaDate } from '../../src/lib/text/dates';
 
 const ARTICLE_URL = 'https://www.starnews.com.bd/bangla-news';
-// Exported PNG size (artwork-native 1600 × 2000); layout coordinates stay in the 1080-wide space.
-const CARD_W = 1600;
-const CARD_H = 2000;
+// Exports share the native 1080 × 1350 layout dimensions.
+const CARD_W = 1080;
+const CARD_H = 1350;
 const DIMENSIONS = `${CARD_W} × ${CARD_H} PNG`;
 const UPLOAD_PHOTO = fileURLToPath(new URL('../../public/photos/Star-news-file-image.webp', import.meta.url));
 
@@ -96,10 +96,9 @@ async function exportPixels(page: Page, points: Array<{ x: number; y: number }>)
       canvas.height = img.height;
       const ctx = canvas.getContext('2d')!;
       ctx.drawImage(img, 0, 0);
-      // Points are in the 1080-wide layout space; the PNG is rendered larger.
-      const k = img.width / 1080;
+      // Layout points map directly to native PNG pixels.
       return points.map(({ x, y }) =>
-        Array.from(ctx.getImageData(Math.round(x * k), Math.round(y * k), 1, 1).data.slice(0, 3)),
+        Array.from(ctx.getImageData(x, y, 1, 1).data.slice(0, 3)),
       );
     },
     { src: `data:image/png;base64,${b64}`, points },
@@ -230,8 +229,7 @@ test.describe('photocard generator', () => {
     await expect(photoPos).not.toHaveText('Photo position: 0, 0 px');
     for (let i = 0; i < 5; i += 1) await zoomOut.click();
     await expect(page.getByLabel(/^Photo zoom/)).toHaveValue('1');
-    // Back at zoom 1 the pan is re-clamped into the (smaller) overflow — never left out of bounds.
-    await expect(photoPos).toHaveText(/^Photo position: 0, -?\d+ px$/);
+    await expect(photoPos).toHaveText('Photo position: 0, 0 px');
 
     // Custom upload overrides the article photo in preview and export.
     await page.getByLabel(/^Use your own photo/).setInputFiles(await solidPng(page, '#00c853'));
@@ -284,7 +282,7 @@ test.describe('photocard generator', () => {
 
     // Exported PNG carries the dark credit box at the registry position (common-card: bottom-left of photo).
     await page.getByLabel(/^Use your own photo/).setInputFiles(await solidPng(page, '#00c853'));
-    const inTag = { x: 30, y: 612 };
+    const inTag = { x: 30, y: 592 };
     const [withTag] = await exportPixels(page, [inTag]);
     expect(withTag![1]).toBeLessThan(100); // dark tag over the green photo
 
@@ -451,7 +449,7 @@ test.describe('photocard generator', () => {
   test('photo fills each template window by default; "Show whole photo" letterboxes it (preview + export)', async ({ page }) => {
     await mockArticle(page, {});
     await generate(page);
-    // Full photo, headline at bottom: the artwork is transparent over the top ~950 artwork px.
+    // Full photo, headline at bottom: the artwork is transparent over the upper part of the photo.
     await pickTemplate(page, /Full photo, headline at bottom/);
     await page.getByLabel(/^Use your own photo/).setInputFiles(await solidPng(page, '#00c853')); // 16:10 landscape
     const photo = page.locator('.photo');
@@ -475,6 +473,52 @@ test.describe('photocard generator', () => {
     page.once('dialog', (dialog) => void dialog.accept());
     await page.getByRole('button', { name: 'Reset', exact: true }).click();
     await expect(page.getByLabel('Show whole photo (no crop)')).not.toBeChecked();
+  });
+
+  test('default cover pan preserves the exported crop and whole-photo pan preserves both edges', async ({ page }) => {
+    await mockArticle(page, {});
+    await generate(page);
+    const pattern = await page.evaluate(() => {
+      const canvas = document.createElement('canvas');
+      canvas.width = 1600;
+      canvas.height = 400;
+      const ctx = canvas.getContext('2d')!;
+      const gradient = ctx.createLinearGradient(0, 0, 1600, 0);
+      gradient.addColorStop(0, '#ff0000');
+      gradient.addColorStop(1, '#0000ff');
+      ctx.fillStyle = gradient;
+      ctx.fillRect(0, 0, 1600, 400);
+      return canvas.toDataURL('image/png').split(',')[1]!;
+    });
+    await page.getByLabel(/^Use your own photo/).setInputFiles({
+      name: 'pan.png', mimeType: 'image/png', buffer: Buffer.from(pattern, 'base64'),
+    });
+    const photo = page.locator('.photo');
+    await expect(photo).toHaveCSS('position', 'absolute');
+    const points = [1, 540, 1078].map((x) => ({ x, y: 325 }));
+    const before = await exportPixels(page, points);
+    const nudgePhoto = (direction: string) =>
+      page.getByRole('button', { name: `Move photo ${direction}`, exact: true }).click({ modifiers: ['Shift'] });
+    for (const direction of ['left', 'right']) {
+      await nudgePhoto(direction);
+      await expect(page.getByText(/^Photo position:/)).toHaveText('Photo position: 0, 0 px');
+      expect(await exportPixels(page, points)).toEqual(before);
+    }
+    await page.getByRole('button', { name: 'Zoom photo in' }).click();
+    await nudgePhoto('left');
+    await expect(page.getByText(/^Photo position:/)).toHaveText('Photo position: -10, 0 px');
+    await nudgePhoto('right');
+    await expect(page.getByText(/^Photo position:/)).toHaveText('Photo position: 0, 0 px');
+
+    await page.getByLabel('Show whole photo (no crop)').check();
+    await expect(page.getByRole('button', { name: 'Zoom photo in' })).toBeDisabled();
+    await nudgePhoto('left');
+    await nudgePhoto('down');
+    await expect(page.getByText(/^Photo position:/)).toHaveText('Photo position: 0, 10 px');
+    await expect(photo).toHaveCSS('width', '1080px');
+    const [left, , right] = await exportPixels(page, points);
+    expect(left![0]).toBeGreaterThan(250);
+    expect(right![2]).toBeGreaterThan(250);
   });
 
   test(`downloads a ${CARD_W} × ${CARD_H} PNG`, async ({ page }) => {
@@ -506,11 +550,22 @@ test.describe('photocard generator', () => {
     await expect(page.getByLabel('Star News article link')).toHaveCount(0);
     await page.getByLabel('Headline', { exact: true }).fill('আগামী দুই মাসে প্রধানমন্ত্রীর তিন দেশ সফরের প্রস্তুতি');
     await expect(page.getByRole('button', { name: 'Download PNG' })).toBeDisabled();
-    await page.getByLabel(/^Photo \(required/).setInputFiles(UPLOAD_PHOTO);
+    const upload = page.getByLabel(/^Photo \(required/);
+    await upload.setInputFiles({ name: 'broken.png', mimeType: 'image/png', buffer: Buffer.from('invalid image') });
+    await expect(page.getByRole('status')).toContainText('This photo could not be opened');
+    await expect(upload).toHaveValue('');
+    await expect(page.getByRole('button', { name: 'Download PNG' })).toBeDisabled();
+    await upload.setInputFiles(UPLOAD_PHOTO);
     await expect(page.getByRole('button', { name: 'Download PNG' })).toBeEnabled();
     await expect(page.locator('.card-date')).toHaveText(todayBanglaDate());
     await expectQrEncodes(page, 'https://starnews.com.bd');
     expect(await downloadPng(page)).toMatchObject({ width: CARD_W, height: CARD_H });
+    page.once('dialog', (dialog) => void dialog.accept());
+    await page.getByRole('button', { name: 'Reset', exact: true }).click();
+    await expect(upload).toHaveValue('');
+    await page.getByLabel('Headline', { exact: true }).fill('Sample headline');
+    await upload.setInputFiles(UPLOAD_PHOTO);
+    await expect(page.getByRole('button', { name: 'Download PNG' })).toBeEnabled();
   });
 
   test('reset re-applies the auto-date and keeps the card type', async ({ page }) => {
@@ -578,7 +633,7 @@ test.describe('photocard generator', () => {
     page.on('requestfailed', (r) => { if (!r.url().startsWith('blob:')) failed.push(`failed ${r.url()}`); });
     await mockArticle(page, {});
     await generate(page);
-    const creative = await solidPng(page, '#ff00ff', 1600, 148); // the recommended size
+    const creative = await solidPng(page, '#ff00ff', 1080, 165); // the recommended size
     const toggle = page.getByLabel('Ad strip at the bottom');
     // No creative yet: the toggle asks for one, and ad mode turns on once it is chosen.
     const [chooser] = await Promise.all([page.waitForEvent('filechooser'), toggle.click()]);
@@ -597,12 +652,12 @@ test.describe('photocard generator', () => {
       }
       await expect(toggle).toBeChecked();
       await expect(page.locator('.card-template')).toHaveAttribute('src', /\/templates\/ad-/);
-      // Preview: the slot is full width × 100 layout px at the bottom, creative edge to edge.
+      // Preview: the slot is full width × 165 layout px at the bottom, creative edge to edge.
       const box = await page.locator('.card-ad img').evaluate((el: HTMLElement) => ({
         left: el.offsetLeft, top: el.offsetTop, width: el.offsetWidth, height: el.offsetHeight,
         slotTop: (el.parentElement as HTMLElement).offsetTop,
       }));
-      expect(box).toMatchObject({ left: 0, top: 0, width: 1080, height: 100, slotTop: 1250 });
+      expect(box).toMatchObject({ left: 0, top: 0, width: 1080, height: 165, slotTop: 1185 });
       // Preview paint order: the creative is the topmost element over the strip, not the artwork.
       // Centre it: on phones the export bar is fixed to the bottom edge of the screen.
       await page.locator('.card-ad img').evaluate((el) => el.scrollIntoView({ block: 'center' }));
@@ -612,9 +667,9 @@ test.describe('photocard generator', () => {
         return hit === el;
       });
       expect(topmost).toBe(true);
-      // Export: still 1600 × 2000; the strip's corners and centre are the creative, the card above is not.
+      // Export: native 1080 × 1350; the strip's corners and centre are the creative, the card above is not.
       const px = await exportPixels(page, [
-        { x: 1, y: 1251 }, { x: 1078, y: 1348 }, { x: 540, y: 1300 }, { x: 540, y: 1240 },
+        { x: 1, y: 1186 }, { x: 1078, y: 1348 }, { x: 540, y: 1300 }, { x: 540, y: 1175 },
       ]);
       for (const p of px.slice(0, 3)) expect(p).toEqual([255, 0, 255]);
       expect(px[3]).not.toEqual([255, 0, 255]);
@@ -626,6 +681,14 @@ test.describe('photocard generator', () => {
     await expect(page.locator('.card-ad')).toHaveCount(0);
     await toggle.click(); // creative kept: back on without re-uploading
     await expect(page.locator('.card-ad img')).toBeVisible();
+
+    // A slightly taller creative keeps its full image and has dark side margins.
+    await page.locator('#ad-image').setInputFiles(await solidPng(page, '#0080ff', 1080, 180));
+    await expect.poll(() => page.locator('.card-ad img').evaluate((img: HTMLImageElement) => img.naturalHeight)).toBe(180);
+    await expect(page.locator('.card-ad')).toHaveCSS('background-color', 'rgb(16, 21, 30)');
+    expect(await exportPixels(page, [
+      { x: 1, y: 1267 }, { x: 540, y: 1267 }, { x: 1078, y: 1267 },
+    ])).toEqual([[16, 21, 30], [0, 128, 255], [16, 21, 30]]);
 
     page.once('dialog', (dialog) => void dialog.accept());
     await page.getByRole('button', { name: 'Reset', exact: true }).click();
@@ -812,8 +875,9 @@ test.describe('photocard generator', () => {
         const img = new Image(); img.src = src; await img.decode();
         const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
         const g = c.getContext('2d')!; g.drawImage(img, 0, 0);
-        // Photo-at-bottom pill zone in 1600-space: x 681-916, y 141-213.
-        const d = g.getImageData(690, 150, 220, 55).data;
+        // The pill spans x 460–619 and y 95–143. The interior sample uses the
+        // old rectangle's edges multiplied by 1080/1600 and rounded.
+        const d = g.getImageData(466, 101, 148, 37).data;
         let dark = 0;
         for (let i = 0; i < d.length; i += 4) if (d[i]! + d[i + 1]! + d[i + 2]! < 200) dark += 1;
         return dark;
@@ -880,9 +944,11 @@ test.describe('photocard generator', () => {
     await releaseAfterEdit(0);
     await startRequest(2);
     await page.locator('#local-image').setInputFiles(UPLOAD_PHOTO);
-    const uploadedSrc = await page.locator('.photo').getAttribute('src');
+    const photo = page.locator('.photo');
+    await expect(photo).toHaveAttribute('src', /^blob:/);
+    const uploadedSrc = await photo.getAttribute('src');
     await releaseAfterEdit(1);
-    await expect(page.locator('.photo')).toHaveAttribute('src', uploadedSrc!);
+    await expect(photo).toHaveAttribute('src', uploadedSrc!);
     await startRequest(3);
     await pickTemplate(page, /Breaking News/);
     await releaseAfterEdit(2);
@@ -915,23 +981,38 @@ test.describe('photocard generator', () => {
     }
   });
 
+  test('editor order puts photo controls in Content, QR and ad before nudges, and Details before Export', async ({ page }) => {
+    await mockArticle(page, {});
+    await generate(page);
+    await expect(page.getByRole('heading', { level: 2 })).toHaveText([
+      /1.*Card type/, /2.*Content/, /3.*Layout/, /4.*Details/, /5.*Export/,
+    ]);
+    const content = page.locator('section[aria-labelledby="content-heading"]');
+    const order = await content.locator('input, textarea, select').evaluateAll((fields) =>
+      fields.map((field) => field.id),
+    );
+    expect(order.slice(order.indexOf('headline'))).toEqual([
+      'headline', 'font-size-range', 'font-size-select', 'local-image', 'whole-photo',
+      'zoom-range',
+    ]);
+    await expect(content.getByRole('button', { name: 'Zoom photo out' })).toBeVisible();
+    await expect(content.getByRole('button', { name: 'Zoom photo in' })).toBeVisible();
+    const layout = page.locator('section[aria-labelledby="design-heading"]');
+    const layoutOrder = await layout.locator('#qr-visible, #ad-visible, #ad-image, .nudge').evaluateAll((elements) =>
+      elements.map((element) => element.id || element.className),
+    );
+    expect(layoutOrder).toEqual(['qr-visible', 'ad-visible', 'ad-image', 'nudge']);
+    const details = page.locator('.controls > section:last-child');
+    await expect(details).toHaveAttribute('aria-labelledby', 'details-heading');
+    const detailsOrder = await details.locator('input, select').evaluateAll((fields) => fields.map((field) => field.id));
+    expect(detailsOrder).toEqual(['pub-date', 'photo-tag', 'photo-credit']);
+    await expect(details.getByRole('button', { name: 'Today' })).toBeVisible();
+  });
+
   test('UI structure: overflow error on the headline, export beside the preview, headings, restore only when useful', async ({ page, isMobile }) => {
     await mockArticle(page, {});
     await generate(page);
-    // Four step headings (level 2) and the Layout sub-groups (level 3) for screen-reader navigation.
-    await expect(page.getByRole('heading', { level: 2 })).toHaveCount(4);
     await expect(page.getByRole('heading', { level: 3, name: 'Position' })).toHaveCount(1);
-    // Size and category sit directly under the headline, before the date.
-    const order = await page.evaluate(() =>
-      ['#headline', '#font-size-range', '#font-size-select', '#photo-tag', '#pub-date'].map((sel) => {
-        const el = document.querySelector(sel)!;
-        return document.querySelector('#headline')!.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING ? 1 : 0;
-      }),
-    );
-    expect(order).toEqual([0, 1, 1, 1, 1]);
-    const y = async (sel: string) => (await page.locator(sel).boundingBox())!.y;
-    expect(await y('#font-size-range')).toBeLessThan(await y('#photo-tag'));
-    expect(await y('#photo-tag')).toBeLessThan(await y('#pub-date'));
     // Overflow: the error sits on the headline field, marks it invalid, and fixes in one click.
     const headline = page.getByLabel('Headline', { exact: true });
     await headline.fill(Array(30).fill('বাংলা headline').join('\n'));

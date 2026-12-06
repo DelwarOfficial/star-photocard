@@ -37,9 +37,10 @@ export const S = {
   sections: {
     controls: 'Photocard controls',
     type: { title: 'Card type', hint: 'Pick a layout for this story.' },
-    content: { title: 'Content', hint: 'Headline, date and labels — all editable.' },
-    layout: { title: 'Layout', hint: 'Fine-tune the photo, headline and QR.' },
-    export: { title: 'Export', hint: 'Grab the finished 1600 × 2000 PNG.' },
+    content: { title: 'Content', hint: 'Edit the headline and adjust the photo.' },
+    layout: { title: 'Layout', hint: 'Set up the QR and ad strip, then adjust layer positions.' },
+    details: { title: 'Details', hint: 'Rarely changed fields.' },
+    export: { title: 'Export', hint: 'Download or copy the finished PNG.' },
     preview: 'Photocard preview',
   },
   picker: {
@@ -137,7 +138,7 @@ export const S = {
   },
   wholePhoto: {
     label: 'Show whole photo (no crop)',
-    help: 'Fits the entire photo inside the frame. Off: the photo fills the frame and edges may be cropped.',
+    help: 'Fits the entire photo inside the frame and locks zoom. Off: zoom in to pan a photo that fills the frame.',
   },
   zoom: {
     label: (zoom: string, min: number, max: number) => `Photo zoom: ${zoom}× (${min}–${max})`,
@@ -207,6 +208,7 @@ export const S = {
     cancelled: 'Stopped fetching. Your card is just as you left it.',
     fetchCancelledForEdit: 'Fetch cancelled to keep your latest edits.',
     badFile: 'Please choose a JPG, PNG, WebP or GIF file.',
+    unreadablePhoto: 'This photo could not be opened. Try another image.',
     tooBig: 'That photo is over 8 MB — please pick a smaller one.',
     localLoaded: 'Photo added. It stays in this browser and is never uploaded.',
     noArticlePhoto: 'There’s no article photo yet — generate a card first.',

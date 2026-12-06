@@ -1,6 +1,6 @@
 # Star News Photocard Generator
 
-Create editable Star News article and custom cards, preview branded layouts, and export a 1600 x 2000 PNG entirely in the browser.
+Create editable Star News article and custom cards, preview branded layouts, and export a 1080 x 1350 PNG entirely in the browser.
 
 ## Features
 
@@ -9,13 +9,13 @@ Create editable Star News article and custom cards, preview branded layouts, and
 - Today's Bengali date in Asia/Dhaka, filled after hydration, without a leading zero. The card uses the editable current date, not the article's publication date.
 - Self-hosted Bengali/English card fonts, headline highlighting, a 30-120px size dropdown and a **Fit headline** action. Overflow blocks export.
 - Photo upload, bounded drag/zoom, photo-credit presets and a **Show whole photo (no crop)** toggle. Templates default to `cover`; the toggle selects `contain` in preview and export.
-- Optional advertisement strip with an uploaded creative; recommended artwork size is **1600 x 148 pixels**. Ad mode stays off until a creative is provided, and the final card remains 1600 x 2000 pixels.
+- Optional advertisement strip with an uploaded creative. The recommended size is **1080 x 165 pixels**. Ad mode stays off until a creative is provided, and the final card remains 1080 x 1350 pixels.
 - Optional QR codes, PNG download and clipboard copy where supported. Keyboard shortcuts are enabled by default and can be disabled with the checkbox.
 
 Built with Astro SSR on Cloudflare Workers, a React editor island, TypeScript, html2canvas, Vitest, Playwright and Wrangler.
 
 
-Reviewed against repository source on **November 9, 2026**. This document describes the implemented system; remote Worker names, active secrets, and live deployment status require confirmation in the deployment account.
+Reviewed against repository source on **November 21, 2026**. This document describes the implemented system; remote Worker names, active secrets, and live deployment status require confirmation in the deployment account.
 
 ## Contents
 
@@ -115,14 +115,14 @@ sequenceDiagram
     E->>E: Validate headline bounds and required photo
     U->>R: Download or copy PNG
     R->>R: Decode assets, wait for fonts, render offscreen DOM
-    R-->>U: 1600 x 2000 PNG
+    R-->>U: 1080 x 1350 PNG
 ```
 
-Custom cards skip the article API. Just In requires a local photo; Breaking News uses no main photo. Missing/rejected article candidates can use the bundled demo image, but failure to download an approved photo reports an error and preserves the current composition.
+Custom cards skip the article API. Just In requires a local photo; Breaking News uses no main photo. If the article API returns no approved photo, the editor uses the bundled demo image. If an approved photo fails to download or decode, the editor keeps the new headline, category and QR target, shows a warning, and requires a photo before export.
 
 ### Preview and export contract
 
-The registry defines geometry in **1080 x 1350 layout units**, scaled from **1600 x 2000 artwork pixels**. React preview and the offscreen renderer share geometry and layer-style helpers. The export renderer captures an immutable snapshot, resolves the normal/ad template variant, checks required assets and headline bounds, and produces a PNG at the fixed export size.
+The registry defines geometry in **1080 x 1350 layout pixels**, matching the artwork one to one. React preview and the offscreen renderer share geometry and layer-style helpers. The export renderer captures an immutable snapshot, resolves the normal/ad template variant, checks required assets and headline bounds, and produces a PNG at the fixed export size.
 
 Advertisement mode changes the artwork and selected layout coordinates while reserving a bottom strip. A creative upload enables it; switching it off restores the normal variant without changing the export dimensions. Keep geometry in the registry rather than introducing independent preview/export coordinates.
 
@@ -137,7 +137,7 @@ Article responses use `Cache-Control: no-store` for clients while metadata is ca
 
 ## Quickstart
 
-Requires Node.js **22.12.0 or newer**, npm **9.6.5 or newer**, and Git. A Cloudflare account is needed for deployment, not local development. On Windows PowerShell, use `npm.cmd` / `npx.cmd` if execution policy blocks `npm` / `npx`.
+Requires Node.js **22.23.4 or newer** (the locked Astro version's minimum), npm **9.6.5 or newer**, and Git. A Cloudflare account is needed for deployment, not local development. On Windows PowerShell, use `npm.cmd` / `npx.cmd` if execution policy blocks `npm` / `npx`.
 
 ```sh
 git clone https://github.com/DelwarOfficial/star-photocard.git
@@ -156,7 +156,7 @@ Open **http://localhost:4321** (or the URL printed by Astro).
 
 1. Select an article template, paste an HTTPS Star News article URL and click **Generate**.
 2. Edit the headline, date and category. Replace the photo with a local upload if needed. Use **Fit headline** if overflow prevents export. Optionally upload an advertisement creative in the layout controls to enable the ad strip.
-3. Click **Download PNG** for a 1600 x 2000 image. **Copy PNG** requires a supported clipboard API and a secure context.
+3. Click **Download PNG** for a 1080 x 1350 image. **Copy PNG** requires a supported clipboard API and a secure context.
 
 For a card without an article, select **Just In**, upload a photo and enter a headline; or select **Breaking News** and enter a headline. No article fetch is needed in custom mode.
 
@@ -184,7 +184,7 @@ The generic `npm run deploy` script also exists; use the environment-specific sc
 
 ## Templates
 
-The registry is [`src/config/templates.ts`](src/config/templates.ts). Layout coordinates are **1080 x 1350**; [`html2canvasRenderer.ts`](src/lib/card/html2canvasRenderer.ts) produces **1600 x 2000** output. Both use a 4:5 aspect ratio.
+The registry is [`src/config/templates.ts`](src/config/templates.ts). Layout coordinates are **1080 x 1350**; [`html2canvasRenderer.ts`](src/lib/card/html2canvasRenderer.ts) produces **1080 x 1350** output. Both use a 4:5 aspect ratio.
 
 | Template ID / label | Mode | Photo | QR | Meta rows |
 | --- | --- | --- | --- | --- |
@@ -198,11 +198,11 @@ The registry is [`src/config/templates.ts`](src/config/templates.ts). Layout coo
 
 Three-row meta stacks show the site address, date and comment-link label; two-row stacks show the site address and date. **Just In currently includes a QR code**, as defined in the registry. QR visibility can be toggled.
 
-Article QR codes use the canonical URL's origin and first two path segments: `https://starnews.com.bd/country/25819/long-slug.html` becomes `https://starnews.com.bd/country/25819`. Custom cards encode `https://starnews.com.bd`.
+Article QR codes shorten canonical URLs with a `/<section>/<numeric-id>` path and an optional single slug. For example, `https://starnews.com.bd/country/25819/long-slug.html` becomes `https://starnews.com.bd/country/25819`. Shortened URLs drop the query and fragment. Other routes retain their full path and query, with the fragment removed. Custom cards encode `https://starnews.com.bd`.
 
-Category extraction tries `article:section`, then JSON-LD `articleSection`, then a validated menu/section anchor matching the article's section. The dropdown supports presets, custom text and restoring the article category. Manual overrides survive regeneration. Only **Photo on top** and **Photo at bottom** render the editable category pill; Just In has a baked label.
+Category extraction tries `article:section`, then JSON-LD `articleSection`, then the URL-section mapping, followed by matching menu and section links. The dropdown supports presets, custom text and restoring the article category. Manual overrides survive regeneration. Only **Photo on top** and **Photo at bottom** render the editable category pill; Just In has a baked label.
 
-An article uses the approved article photo when available; a local upload replaces it. Missing/rejected article candidates or unconfigured signing use [`public/photos/Star-news-file-image.webp`](public/photos/Star-news-file-image.webp). A failed download of an approved photo reports an error and preserves the current composition. Successfully downloaded article bytes stay in a browser Blob URL, so later token expiry does not break export. Just In still requires an upload; the demo does not satisfy that requirement.
+An article uses the approved article photo when available; a local upload replaces it. Missing/rejected article candidates or unconfigured signing use [`public/photos/Star-news-file-image.webp`](public/photos/Star-news-file-image.webp). If an approved photo fails to download or decode, the photo slot stays empty and export requires a replacement. Successfully downloaded article bytes stay in a browser Blob URL, so later token expiry does not break export. Just In still requires an upload; the demo does not satisfy that requirement.
 
 Fonts in `public/fonts/` are `StarNews-SemiBold-V1.5`, `StarNews-Bold-V1.5` and `StarNews-Black-V1.5`, each with `.woff2` and `.woff` files. `StarBangla` and `StarEnglish` map to these faces at weights 600, 700 and 900. Editable card text uses **SemiBold 600**; editor controls use system fonts. Fonts load locally, without a font CDN.
 
@@ -307,9 +307,9 @@ tests/                  Unit, Workers integration and browser tests
 
 ## Security notes
 
-- Article and remote-image requests require HTTPS without URL credentials, on `starnews.com.bd` or a true subdomain. Every redirect is revalidated; at most three redirects are allowed.
+- Article and remote-image requests require HTTPS without URL credentials, on `starnews.com.bd` or `www.starnews.com.bd`, using the default HTTPS port (443). Every redirect is revalidated; at most three redirects are allowed.
 - Image delivery requires a verified HMAC-SHA-256 token. MIME and image signatures are checked; full image downloads are limited to 8 MiB. Supported formats are JPEG, PNG, WebP and GIF; GIF export is a static decoded frame.
-- Article HTML reads are capped at 2 MiB. A truncated page is accepted only if its complete `head` was received. Article image selection probes at most four candidates, with a 5-second timeout each; normal outbound fetches use a 10-second timeout per hop.
+- Article HTML reads are capped at 2 MiB. A truncated page is accepted only if its complete `head` was received. The HTML fetch has a 15-second deadline across redirects and a 10-second per-hop timeout. Photo discovery probes up to four candidates, with a 5-second per-hop timeout within a shared 10-second budget. The image delivery route uses a 10-second per-hop timeout.
 - The article endpoint limits the streamed JSON body to 8 KiB and rate-limits before parsing. The image endpoint has a separate limiter. Denials return 429; missing/failing limiter bindings return 503. Rate limiting is abuse protection, not exact accounting.
 - `src/middleware.ts` sets CSP, `nosniff`, `SAMEORIGIN` framing, a no-referrer policy and restrictive permissions. CSP currently allows inline scripts/styles for the editor and Astro island bootstrap.
 - Cache keys hash complete URLs, preserving path/query case. Uploaded images stay in the browser. Workers do not expose portable connected-IP/DNS pinning; host validation is not an IP-pinning guarantee.
@@ -319,13 +319,13 @@ tests/                  Unit, Workers integration and browser tests
 | Symptom | Action |
 | --- | --- |
 | Article has a demo photo / signing warning | Set `IMAGE_TOKEN_SECRET` to at least 32 random characters in the correct environment; restart local dev. Cached metadata may retain the fallback until its TTL expires. |
-| Approved article photo fails to load | Generate again or upload a supported image up to 8 MiB. An approved-image failure is reported rather than silently exporting a different photo. |
+| Approved article photo fails to load | Generate again or upload a supported image up to 8 MiB. The new article details stay in the editor while the photo slot is empty. |
 | No category on the card | Extraction may find none, or the layout has no editable pill. Use a preset/custom category on Photo on top or Photo at bottom. |
-| Download is disabled | Enter a headline, resolve overflow with Fit headline/editing, wait for generation, and upload a photo if using Just In. |
+| Download is disabled | Enter a headline, resolve overflow with Fit headline/editing, wait for generation, and upload a photo if using Just In or if the approved article photo failed to load. |
 | Clipboard copy is unavailable or blocked | Use Download PNG; copy requires a secure context, supported browser APIs and permission. |
 | API returns 429 | Wait for the 60-second rate window before retrying. |
 | API returns 503 | Check that both rate-limiter bindings exist in the selected environment and inspect Worker logs. |
-| URL is rejected | Use an absolute HTTPS Star News URL without credentials; off-host redirects are rejected. |
+| URL is rejected | Use an absolute HTTPS URL on `starnews.com.bd` or `www.starnews.com.bd` without credentials and with the default HTTPS port. Redirects must follow the same policy. |
 | Playwright cannot start its server | Run `npm run build` to expose diagnostics, check port 8788, install Chromium and confirm `.dev.vars` exists. |
 | Wrong Worker targeted for deployment | Use the named build/deploy script; confirm its validation output before publishing. |
 | `npm ci` reports EBUSY on Windows | Stop workspace dev servers holding dependencies open, rerun installation, then restart dev. |

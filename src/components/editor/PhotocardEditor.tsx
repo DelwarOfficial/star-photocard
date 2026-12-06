@@ -3,12 +3,12 @@ import QRCode from 'qrcode';
 import { AD_CREATIVE_SIZE, EXPORT_HEIGHT, EXPORT_SCALE, EXPORT_WIDTH, getTemplate, resolveTemplate, SITE_URL, TITLE_FONT_MAX, TITLE_FONT_MIN, type TemplateDefinition } from '../../config/templates';
 import { tokenizeTitle } from '../../lib/card/highlightTitle';
 import { defaultRenderer } from '../../lib/card/html2canvasRenderer';
-import { clampPhotoOffset, clampToCanvas, effectivePhotoFit, previewScale } from '../../lib/card/geometry';
+import { clampPhotoOffset, clampToCanvas, effectivePhotoFit, framedPhotoGeometry, previewScale } from '../../lib/card/geometry';
 import { CATEGORY_PRESETS, hasTag, PHOTO_CREDIT_PRESETS, PHOTO_TAG_MAX_LENGTH } from '../../lib/card/photoTag';
 import { cardReducer, type CardAction, clampZoom, ZOOM_MAX, ZOOM_MIN, ZOOM_STEP } from '../../lib/card/reducer';
 import { decodeImage, downloadFilename, isClipboardSupported } from '../../lib/card/renderer';
 import { titleFits } from '../../lib/card/titleBounds';
-import { adCreativeStyle, adSlotStyle, CARD_TEXT_WEIGHT, canvasTextMeasure, cardFontFamily, creditStyle, fitPillFontSize, highlightColor, pillStyle, qrStyle, dateStyle, titleStyle } from '../../lib/card/layerStyles';
+import { AD_MATTE, adCreativeStyle, adSlotStyle, CARD_TEXT_WEIGHT, canvasTextMeasure, cardFontFamily, creditStyle, fitPillFontSize, highlightColor, pillStyle, qrStyle, dateStyle, titleStyle } from '../../lib/card/layerStyles';
 import { createCardState, FALLBACK_IMAGE_SRC } from '../../lib/card/types';
 import { todayBanglaDate } from '../../lib/text/dates';
 import { S, UI_LANG, type LayerKey } from '../../lib/i18n/strings';
@@ -108,6 +108,7 @@ export default function PhotocardEditor({ imageSigningReady = true }: { imageSig
   const requestSeq = useRef(0);
   const abortRef = useRef<AbortController | null>(null);
   const localUrlRef = useRef<string | undefined>(undefined);
+  const localInputRef = useRef<HTMLInputElement>(null);
   const adUrlRef = useRef<string | undefined>(undefined);
   const adInputRef = useRef<HTMLInputElement>(null);
   const remoteUrlRef = useRef<string | undefined>(undefined);
@@ -148,10 +149,20 @@ export default function PhotocardEditor({ imageSigningReady = true }: { imageSig
   const qrTarget = template.qr ? (template.mode === 'article' && card.articleUrl ? shortArticleUrl(card.articleUrl) : SITE_URL) : '';
   const titleLines = useMemo(() => tokenizeTitle(card.title), [card.title]);
   // Intrinsic size of the displayed photo; drag bounds must use the same cover math as export.
-  const [photoSize, setPhotoSize] = useState({ width: 1920, height: 1080 });
+  const [measuredPhoto, setMeasuredPhoto] = useState<{ src: string; width: number; height: number }>();
+  const measurePhoto = useCallback((image: HTMLImageElement | null) => {
+    const src = image?.getAttribute('src');
+    if (image && src && image.naturalWidth > 0 && image.naturalHeight > 0) {
+      setMeasuredPhoto({ src, width: image.naturalWidth, height: image.naturalHeight });
+    }
+  }, []);
+  const photoSize = measuredPhoto?.src === card.image.src ? measuredPhoto : undefined;
   // A finished composition stays exportable after a failed or cancelled refetch.
   // One fit for preview CSS, drag bounds and export: the template's own, unless "show whole photo".
   const photoFit = effectivePhotoFit(template.photoFit, card.showWholePhoto);
+  const photoFrame = photoSize && template.photo
+    ? framedPhotoGeometry(photoSize, template.photo, card.imageScale, card.photoPosition, photoFit)
+    : null;
   // Custom cards that need your own photo, or any photo card whose article photo failed to load.
   const needsUpload =
     (template.requiresImage && card.image.kind !== 'local') || (!!template.photo && card.image.kind === 'missing');
@@ -343,19 +354,37 @@ export default function PhotocardEditor({ imageSigningReady = true }: { imageSig
   }, [announce]);
 
   const chooseLocalImage = useCallback(
-    (file: File | undefined) => {
+    async (input: HTMLInputElement) => {
+      const file = input.files?.[0];
       if (!file) return;
       const allowed = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
-      if (!allowed.includes(file.type)) {
-        announce('error', S.status.badFile);
+      const reject = (message: string) => {
+        input.value = '';
+        announce('error', message);
+      };
+      const supported = file.type ? allowed.includes(file.type) : /\.(jpe?g|png|webp|gif)$/i.test(file.name);
+      if (!supported) {
+        reject(S.status.badFile);
         return;
       }
       if (file.size > 8 * 1024 * 1024) {
-        announce('error', S.status.tooBig);
+        reject(S.status.tooBig);
+        return;
+      }
+      const isCurrent = () => localInputRef.current === input && input.files?.[0] === file;
+      const objectUrl = URL.createObjectURL(file);
+      try {
+        await decodeImage(objectUrl);
+      } catch {
+        URL.revokeObjectURL(objectUrl);
+        if (isCurrent()) reject(S.status.unreadablePhoto);
+        return;
+      }
+      if (!isCurrent()) {
+        URL.revokeObjectURL(objectUrl);
         return;
       }
       if (localUrlRef.current) URL.revokeObjectURL(localUrlRef.current);
-      const objectUrl = URL.createObjectURL(file);
       localUrlRef.current = objectUrl;
       dispatch({ type: 'SET_LOCAL_IMAGE', src: objectUrl });
       announce('success', S.status.localLoaded);
@@ -407,6 +436,7 @@ export default function PhotocardEditor({ imageSigningReady = true }: { imageSig
       URL.revokeObjectURL(localUrlRef.current);
       localUrlRef.current = undefined;
     }
+    if (localInputRef.current) localInputRef.current.value = '';
     dispatch({ type: 'RESTORE_REMOTE_IMAGE', src: lastRemoteImage.src, kind: lastRemoteImage.kind });
     announce('success', S.status.restored);
   }, [lastRemoteImage, announce, dispatch]);
@@ -424,6 +454,7 @@ export default function PhotocardEditor({ imageSigningReady = true }: { imageSig
       URL.revokeObjectURL(adUrlRef.current);
       adUrlRef.current = undefined;
     }
+    if (localInputRef.current) localInputRef.current.value = '';
     if (adInputRef.current) adInputRef.current.value = '';
     abortRef.current?.abort();
     requestSeq.current += 1;
@@ -440,7 +471,7 @@ export default function PhotocardEditor({ imageSigningReady = true }: { imageSig
   const nudge = useCallback(
     (layer: 'photo' | 'title' | 'qr', dx: number, dy: number) => {
       if (layer === 'photo') {
-        if (!template.photo) return;
+        if (!template.photo || !photoSize) return;
         const next = clampPhotoOffset(
           photoSize,
           template.photo,
@@ -448,7 +479,9 @@ export default function PhotocardEditor({ imageSigningReady = true }: { imageSig
           { x: card.photoPosition.x + dx, y: card.photoPosition.y + dy },
           photoFit,
         );
-        dispatch({ type: 'SET_PHOTO_POSITION', position: next });
+        if (next.x !== card.photoPosition.x || next.y !== card.photoPosition.y) {
+          dispatch({ type: 'SET_PHOTO_POSITION', position: next });
+        }
       } else if (layer === 'title') {
         const next = clampToCanvas(
           { x: card.titlePosition.x + dx, y: card.titlePosition.y + dy },
@@ -552,9 +585,10 @@ export default function PhotocardEditor({ imageSigningReady = true }: { imageSig
   const loading = card.loadStatus === 'loading';
   /** Zoom and re-clamp the pan so zooming out never exposes the window behind the photo. */
   const setZoom = (scale: number) => {
+    if (photoFit === 'contain') return;
     const next = clampZoom(scale);
     dispatch({ type: 'SET_IMAGE_SCALE', scale: next });
-    if (template.photo) {
+    if (template.photo && photoSize) {
       dispatch({
         type: 'SET_PHOTO_POSITION',
         position: clampPhotoOffset(photoSize, template.photo, next, card.photoPosition, photoFit),
@@ -720,20 +754,6 @@ export default function PhotocardEditor({ imageSigningReady = true }: { imageSig
                 </>
               )}
 
-              {template.requiresImage && (
-                <>
-                  <label htmlFor="local-image">{S.upload.required}</label>
-                  <input
-                    id="local-image"
-                    type="file"
-                    accept="image/*"
-                    aria-describedby="local-image-help"
-                    onChange={(e) => chooseLocalImage(e.target.files?.[0])}
-                  />
-                  <small id="local-image-help">{needsUpload ? S.upload.needed : S.upload.loaded}</small>
-                </>
-              )}
-
               <label htmlFor="headline">{S.headline.label}</label>
               <textarea
                 id="headline" lang={card.language}
@@ -803,6 +823,193 @@ export default function PhotocardEditor({ imageSigningReady = true }: { imageSig
                 <button type="button" className="button secondary" onClick={fitHeadline}>{S.headline.fit}</button>
               </div>
 
+              {template.photo && <p className="subgroup" role="heading" aria-level={3}>{S.layoutGroups.photo}</p>}
+
+              {template.requiresImage && (
+                <>
+                  <label htmlFor="local-image">{S.upload.required}</label>
+                  <input
+                    id="local-image"
+                    ref={localInputRef}
+                    type="file"
+                    accept=".jpg,.jpeg,.png,.webp,.gif,image/jpeg,image/png,image/webp,image/gif"
+                    aria-describedby="local-image-help"
+                    onChange={(e) => void chooseLocalImage(e.currentTarget)}
+                  />
+                  <small id="local-image-help">{needsUpload ? S.upload.needed : S.upload.loaded}</small>
+                </>
+              )}
+
+              {template.photo && isArticle && (
+                <>
+                  <label htmlFor="local-image">{S.upload.replace}</label>
+                  <input
+                    id="local-image"
+                    ref={localInputRef}
+                    type="file"
+                    accept=".jpg,.jpeg,.png,.webp,.gif,image/jpeg,image/png,image/webp,image/gif"
+                    onChange={(e) => void chooseLocalImage(e.currentTarget)}
+                  />
+                  {/* Only useful while your own upload replaces the article photo. */}
+                  {lastRemoteImage && card.image.kind === 'local' && (
+                    <div className="input-action">
+                      <button type="button" className="button secondary" onClick={restoreArticleImage}>
+                        {S.upload.restore}
+                      </button>
+                    </div>
+                  )}
+                  <p className="field-note">
+                    {S.upload.source.label} {S.upload.source[card.image.kind]}.
+                  </p>
+                </>
+              )}
+
+              {template.photo && (
+                <div className="qr-toggle">
+                  <input
+                    id="whole-photo"
+                    type="checkbox"
+                    role="switch"
+                    className="switch"
+                    checked={card.showWholePhoto}
+                    aria-describedby="whole-photo-help"
+                    onChange={(e) => dispatch({ type: 'SET_SHOW_WHOLE_PHOTO', value: e.target.checked })}
+                  />
+                  <label htmlFor="whole-photo">{S.wholePhoto.label}</label>
+                </div>
+              )}
+              {template.photo && <small id="whole-photo-help">{S.wholePhoto.help}</small>}
+
+              {template.photo && (
+                <RangeField
+                  id="zoom-range"
+                  disabled={photoFit === 'contain'}
+                  label={S.zoom.label(card.imageScale.toFixed(1), ZOOM_MIN, ZOOM_MAX)}
+                  min={ZOOM_MIN}
+                  max={ZOOM_MAX}
+                  step={ZOOM_STEP}
+                  value={card.imageScale}
+                  display={`${card.imageScale.toFixed(1)}×`}
+                  onChange={setZoom}
+                  before={
+                    <button
+                      type="button"
+                      className="chip"
+                      aria-label={S.zoom.out}
+                      disabled={photoFit === 'contain' || card.imageScale <= ZOOM_MIN}
+                      onClick={() => setZoom(card.imageScale - ZOOM_STEP)}
+                    >
+                      <Icon name="minus" />
+                    </button>
+                  }
+                  after={
+                    <button
+                      type="button"
+                      className="chip"
+                      aria-label={S.zoom.in}
+                      disabled={photoFit === 'contain' || card.imageScale >= ZOOM_MAX}
+                      onClick={() => setZoom(card.imageScale + ZOOM_STEP)}
+                    >
+                      <Icon name="plus" />
+                    </button>
+                  }
+                />
+              )}
+            </fieldset>
+          </section>
+
+          <section aria-labelledby="design-heading">
+            <fieldset disabled={exporting !== 'idle'}>
+              <SectionHead id="design-heading" step={3} title={S.sections.layout.title} hint={S.sections.layout.hint} />
+              {/* Put frequently used QR and ad controls first and rarely edited details at the end. */}
+              <p className="subgroup" role="heading" aria-level={3}>{S.layoutGroups.qrAd}</p>
+              {template.qr && (
+                <div className="qr-toggle">
+                  <input
+                    id="qr-visible"
+                    type="checkbox"
+                    role="switch"
+                    className="switch"
+                    checked={card.qrVisible}
+                    onChange={(e) => dispatch({ type: 'SET_QR_VISIBLE', visible: e.target.checked })}
+                  />
+                  <label htmlFor="qr-visible">{isArticle ? S.qr.toggleArticle : S.qr.toggleCustom}</label>
+                </div>
+              )}
+              <div className="qr-toggle">
+                <input
+                  id="ad-visible"
+                  type="checkbox"
+                  role="switch"
+                  className="switch"
+                  checked={card.adVisible}
+                  aria-describedby="ad-help"
+                  onChange={(e) => {
+                    // No creative yet: ask for one first; ad mode turns on once it is chosen.
+                    if (e.target.checked && !card.adImage) adInputRef.current?.click();
+                    else dispatch({ type: 'SET_AD_VISIBLE', visible: e.target.checked });
+                  }}
+                />
+                <label htmlFor="ad-visible">{S.ad.toggle}</label>
+              </div>
+              <div hidden={!card.adVisible}>
+                <label htmlFor="ad-image">{S.ad.upload}</label>
+                <input
+                  id="ad-image"
+                  ref={adInputRef}
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  aria-describedby="ad-help"
+                  // Keep the chosen file's name on screen; clear only when opening the picker,
+                  // so choosing the same file again still fires onChange.
+                  onClick={(e) => {
+                    e.currentTarget.value = '';
+                  }}
+                  onChange={(e) => void chooseAdImage(e.target.files?.[0])}
+                />
+              </div>
+              <small id="ad-help">{S.ad.help(AD_CREATIVE_SIZE.width, AD_CREATIVE_SIZE.height)}</small>
+
+              <p className="subgroup" role="heading" aria-level={3}>{S.layoutGroups.position}</p>
+              <NudgePad
+                layers={layers}
+                selected={activeLayer}
+                onSelect={setSelectedLayer}
+                positions={{ photo: card.photoPosition, title: card.titlePosition, qr: card.qrPosition }}
+                onNudge={(dx, dy) => nudge(activeLayer, dx, dy)}
+                onReset={() => resetLayer(activeLayer)}
+              />
+
+              <button type="button" className="button ghost" onClick={() => dispatch({ type: 'RESET_LAYOUT' })}>
+                <Icon name="reset" size={18} />
+                {S.layoutReset}
+              </button>
+            </fieldset>
+          </section>
+
+          <section aria-labelledby="details-heading">
+            <fieldset disabled={exporting !== 'idle'}>
+              <SectionHead id="details-heading" step={4} title={S.sections.details.title} hint={S.sections.details.hint} />
+              <label htmlFor="pub-date">{S.date.label}</label>
+              <div className="input-action">
+                <input
+                  id="pub-date" lang="bn"
+                  type="text"
+                  value={card.publicationDate}
+                  placeholder="Dhaka date"
+                  aria-describedby="pub-date-help"
+                  onChange={(e) => dispatch({ type: 'SET_DATE', date: e.target.value })}
+                />
+                <button
+                  type="button"
+                  className="button secondary"
+                  onClick={() => dispatch({ type: 'SET_DATE', date: todayBanglaDate() })}
+                >
+                  {S.date.today}
+                </button>
+              </div>
+              <small id="pub-date-help">{S.date.help}</small>
+
               {/* Cards without a baked pill hide the field; the value is kept for cards that show it. */}
               {!template.photoTag && <small id="photo-tag-help" className="field-note">{S.category.noPill}</small>}
               {template.photoTag && (
@@ -868,27 +1075,6 @@ export default function PhotocardEditor({ imageSigningReady = true }: { imageSig
                 </>
               )}
 
-
-              <label htmlFor="pub-date">{S.date.label}</label>
-              <div className="input-action">
-                <input
-                  id="pub-date" lang="bn"
-                  type="text"
-                  value={card.publicationDate}
-                  placeholder="Dhaka date"
-                  aria-describedby="pub-date-help"
-                  onChange={(e) => dispatch({ type: 'SET_DATE', date: e.target.value })}
-                />
-                <button
-                  type="button"
-                  className="button secondary"
-                  onClick={() => dispatch({ type: 'SET_DATE', date: todayBanglaDate() })}
-                >
-                  {S.date.today}
-                </button>
-              </div>
-              <small id="pub-date-help">{S.date.help}</small>
-
               {template.photoCredit && (
                 <>
                   <label htmlFor="photo-credit">{S.credit.label}</label>
@@ -936,155 +1122,11 @@ export default function PhotocardEditor({ imageSigningReady = true }: { imageSig
               )}
             </fieldset>
           </section>
-
-          <section aria-labelledby="design-heading">
-            <fieldset disabled={exporting !== 'idle'}>
-              <SectionHead id="design-heading" step={3} title={S.sections.layout.title} hint={S.sections.layout.hint} />
-              {template.photo && <p className="subgroup" role="heading" aria-level={3}>{S.layoutGroups.photo}</p>}
-
-              {template.photo && isArticle && (
-                <>
-                  <label htmlFor="local-image">{S.upload.replace}</label>
-                  <input
-                    id="local-image"
-                    type="file"
-                    accept="image/*"
-                    onChange={(e) => chooseLocalImage(e.target.files?.[0])}
-                  />
-                  {/* Only useful while your own upload replaces the article photo. */}
-                  {lastRemoteImage && card.image.kind === 'local' && (
-                    <div className="input-action">
-                      <button type="button" className="button secondary" onClick={restoreArticleImage}>
-                        {S.upload.restore}
-                      </button>
-                    </div>
-                  )}
-                  <p className="field-note">
-                    {S.upload.source.label} {S.upload.source[card.image.kind]}.
-                  </p>
-                </>
-              )}
-
-              {template.photo && (
-                <div className="qr-toggle">
-                  <input
-                    id="whole-photo"
-                    type="checkbox"
-                    role="switch"
-                    className="switch"
-                    checked={card.showWholePhoto}
-                    aria-describedby="whole-photo-help"
-                    onChange={(e) => dispatch({ type: 'SET_SHOW_WHOLE_PHOTO', value: e.target.checked })}
-                  />
-                  <label htmlFor="whole-photo">{S.wholePhoto.label}</label>
-                </div>
-              )}
-              {template.photo && <small id="whole-photo-help">{S.wholePhoto.help}</small>}
-
-              {template.photo && (
-                <RangeField
-                  id="zoom-range"
-                  label={S.zoom.label(card.imageScale.toFixed(1), ZOOM_MIN, ZOOM_MAX)}
-                  min={ZOOM_MIN}
-                  max={ZOOM_MAX}
-                  step={ZOOM_STEP}
-                  value={card.imageScale}
-                  display={`${card.imageScale.toFixed(1)}×`}
-                  onChange={setZoom}
-                  before={
-                    <button
-                      type="button"
-                      className="chip"
-                      aria-label={S.zoom.out}
-                      disabled={card.imageScale <= ZOOM_MIN}
-                      onClick={() => setZoom(card.imageScale - ZOOM_STEP)}
-                    >
-                      <Icon name="minus" />
-                    </button>
-                  }
-                  after={
-                    <button
-                      type="button"
-                      className="chip"
-                      aria-label={S.zoom.in}
-                      disabled={card.imageScale >= ZOOM_MAX}
-                      onClick={() => setZoom(card.imageScale + ZOOM_STEP)}
-                    >
-                      <Icon name="plus" />
-                    </button>
-                  }
-                />
-              )}
-
-              <p className="subgroup" role="heading" aria-level={3}>{S.layoutGroups.position}</p>
-              <NudgePad
-                layers={layers}
-                selected={activeLayer}
-                onSelect={setSelectedLayer}
-                positions={{ photo: card.photoPosition, title: card.titlePosition, qr: card.qrPosition }}
-                onNudge={(dx, dy) => nudge(activeLayer, dx, dy)}
-                onReset={() => resetLayer(activeLayer)}
-              />
-
-              <p className="subgroup" role="heading" aria-level={3}>{S.layoutGroups.qrAd}</p>
-              {template.qr && (
-                <div className="qr-toggle">
-                  <input
-                    id="qr-visible"
-                    type="checkbox"
-                    role="switch"
-                    className="switch"
-                    checked={card.qrVisible}
-                    onChange={(e) => dispatch({ type: 'SET_QR_VISIBLE', visible: e.target.checked })}
-                  />
-                  <label htmlFor="qr-visible">{isArticle ? S.qr.toggleArticle : S.qr.toggleCustom}</label>
-                </div>
-              )}
-              <div className="qr-toggle">
-                <input
-                  id="ad-visible"
-                  type="checkbox"
-                  role="switch"
-                  className="switch"
-                  checked={card.adVisible}
-                  aria-describedby="ad-help"
-                  onChange={(e) => {
-                    // No creative yet: ask for one first; ad mode turns on once it is chosen.
-                    if (e.target.checked && !card.adImage) adInputRef.current?.click();
-                    else dispatch({ type: 'SET_AD_VISIBLE', visible: e.target.checked });
-                  }}
-                />
-                <label htmlFor="ad-visible">{S.ad.toggle}</label>
-              </div>
-              <div hidden={!card.adVisible}>
-                <label htmlFor="ad-image">{S.ad.upload}</label>
-                <input
-                  id="ad-image"
-                  ref={adInputRef}
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp"
-                  aria-describedby="ad-help"
-                  // Keep the chosen file's name on screen; clear only when opening the picker,
-                  // so choosing the same file again still fires onChange.
-                  onClick={(e) => {
-                    e.currentTarget.value = '';
-                  }}
-                  onChange={(e) => void chooseAdImage(e.target.files?.[0])}
-                />
-              </div>
-              <small id="ad-help">{S.ad.help(AD_CREATIVE_SIZE.width, AD_CREATIVE_SIZE.height)}</small>
-              <button type="button" className="button ghost" onClick={() => dispatch({ type: 'RESET_LAYOUT' })}>
-                <Icon name="reset" size={18} />
-                {S.layoutReset}
-              </button>
-            </fieldset>
-          </section>
-
         </div>
 
         <section className="preview-stage" aria-label={S.sections.preview} aria-busy={loading || exporting !== 'idle'}>
           <div className="preview-canvas">
-            <div className="preview-frame" ref={previewFrameRef} style={box.frame}>
+            <div className="preview-frame" ref={previewFrameRef} style={card.adVisible ? { ...box.frame, background: AD_MATTE } : box.frame}>
               <div
                 key={template.id}
                 className={`card card-enter ${card.language === 'bn' ? 'bangla' : 'english'}`}
@@ -1114,16 +1156,16 @@ export default function PhotocardEditor({ imageSigningReady = true }: { imageSig
                         src={card.image.src}
                         alt=""
                         draggable={false}
-                        onLoad={(e) => {
-                          const { naturalWidth, naturalHeight } = e.currentTarget;
-                          if (naturalWidth > 0 && naturalHeight > 0) {
-                            setPhotoSize({ width: naturalWidth, height: naturalHeight });
-                          }
-                        }}
-                        style={{
+                        ref={measurePhoto}
+                        onLoad={(e) => measurePhoto(e.currentTarget)}
+                        style={photoFrame ? {
+                          position: 'absolute',
                           objectFit: photoFit,
-                          transform: `translate(${card.photoPosition.x}px, ${card.photoPosition.y}px) scale(${card.imageScale})`,
-                        }}
+                          left: photoFrame.x - template.photo.x,
+                          top: photoFrame.y - template.photo.y,
+                          width: photoFrame.width,
+                          height: photoFrame.height,
+                        } : { objectFit: photoFit }}
                       />}
                     </div>
                   </DraggableLayer>
@@ -1206,7 +1248,7 @@ export default function PhotocardEditor({ imageSigningReady = true }: { imageSig
               tablets and phones the actions become a fixed bottom bar (see .export-panel CSS). */}
           <section className="export-panel" aria-labelledby="export-heading" aria-busy={exporting !== 'idle'}>
             <fieldset disabled={exporting !== 'idle'}>
-              <SectionHead id="export-heading" step={4} title={S.sections.export.title} hint={S.sections.export.hint} />
+              <SectionHead id="export-heading" step={5} title={S.sections.export.title} hint={S.sections.export.hint} />
               <div className="export-actions">
                 <button
                   type="button"

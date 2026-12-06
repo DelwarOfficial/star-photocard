@@ -1,10 +1,15 @@
 import { CARD_HEIGHT, CARD_WIDTH, type PhotoFit, type Point, type Rect, type Size } from '../../config/templates';
 
 const DEFAULT_CANVAS: Size = { width: CARD_WIDTH, height: CARD_HEIGHT };
+const PAN_UNITS_PER_PIXEL = 1024;
 
 export type ImageGeometry = Readonly<Rect & { scale: number }>;
 
 export type { PhotoFit };
+
+function coverZoom(zoom: number): number {
+  return Number.isFinite(zoom) ? Math.max(1, zoom) : 1;
+}
 
 /**
  * The fit actually used for a card: the template's own `photoFit`, unless the user
@@ -28,11 +33,10 @@ export function photoGeometry(
   if (image.width <= 0 || image.height <= 0 || viewport.width <= 0 || viewport.height <= 0) {
     throw new RangeError('Image and viewport dimensions must be positive.');
   }
-  const safeZoom = Number.isFinite(zoom) ? Math.max(1, zoom) : 1;
   const sx = viewport.width / image.width;
   const sy = viewport.height / image.height;
   const baseScale = fit === 'contain' ? Math.min(sx, sy) : Math.max(sx, sy);
-  const scale = baseScale * safeZoom;
+  const scale = baseScale * (fit === 'contain' ? 1 : coverZoom(zoom));
   const width = image.width * scale;
   const height = image.height * scale;
   return {
@@ -62,9 +66,8 @@ export function previewScale(width: number, height = Number.POSITIVE_INFINITY, c
 }
 
 /**
- * Clamp a drag offset per axis to half the difference between drawn size and window:
- * - photo smaller than the window (letterboxed axis): it may move but stays fully inside;
- * - photo larger (zoomed in): it may pan, but never so far that a gap opens at the edge.
+ * Contain can redistribute the existing letterbox space. Cover can pan only
+ * within the extra margins created by zoom, keeping the default framing fixed.
  */
 export function clampPhotoOffset(
   image: Readonly<{ width: number; height: number }>,
@@ -73,13 +76,24 @@ export function clampPhotoOffset(
   offset: Point,
   fit: PhotoFit = 'cover',
 ): Point {
-  const drawn = photoGeometry(image, viewport, zoom, { x: 0, y: 0 }, fit);
-  const slackX = Math.abs(drawn.width - viewport.width) / 2;
-  const slackY = Math.abs(drawn.height - viewport.height) / 2;
-  return {
-    x: Math.min(slackX, Math.max(-slackX, offset.x)),
-    y: Math.min(slackY, Math.max(-slackY, offset.y)),
+  const base = photoGeometry(image, viewport, 1, undefined, fit);
+  const extra = coverZoom(zoom) - 1;
+  const slackX = fit === 'contain' ? Math.max(0, viewport.width - base.width) / 2 : base.width * extra / 2;
+  const slackY = fit === 'contain' ? Math.max(0, viewport.height - base.height) / 2 : base.height * extra / 2;
+  // Binary subpixels keep integer nudges reversible after a fractional drag.
+  // Round the bounds inward so quantization cannot expose or clip an edge.
+  const clampAxis = (value: number, slack: number) => {
+    const bound = Math.floor(slack * PAN_UNITS_PER_PIXEL);
+    const position = Math.round(value * PAN_UNITS_PER_PIXEL);
+    if (bound === 0 || position === 0) return 0;
+    return Math.min(bound, Math.max(-bound, position)) / PAN_UNITS_PER_PIXEL;
   };
+  return { x: clampAxis(offset.x, slackX), y: clampAxis(offset.y, slackY) };
+}
+
+/** Draw a card photo using the same bounds as the editor's pan controls. */
+export function framedPhotoGeometry(image: Size, viewport: Rect, zoom: number, offset: Point, fit: PhotoFit): ImageGeometry {
+  return photoGeometry(image, viewport, zoom, clampPhotoOffset(image, viewport, zoom, offset, fit), fit);
 }
 
 /** Keep a box fully inside the active template's canvas. */

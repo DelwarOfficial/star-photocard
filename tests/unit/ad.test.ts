@@ -25,13 +25,14 @@ describe('ad registry', () => {
     }
   });
 
-  it('the strip is 100 layout px = the recommended 1600 × 148 creative at export', () => {
-    expect(AD_STRIP_HEIGHT).toBe(100);
-    expect(Math.abs(AD_STRIP_HEIGHT * EXPORT_SCALE - AD_CREATIVE_SIZE.height)).toBeLessThan(1);
+  it('the strip is 165 layout px = the recommended 1080 × 165 creative at export', () => {
+    expect(AD_STRIP_HEIGHT).toBe(165);
+    expect(AD_CREATIVE_SIZE.height).toBe(165);
+    expect(AD_CREATIVE_SIZE.height).toBe(AD_STRIP_HEIGHT * EXPORT_SCALE);
     expect(AD_CREATIVE_SIZE.width).toBe(CARD_WIDTH * EXPORT_SCALE);
   });
 
-  it('ad mode swaps the artwork and lifts date and QR by exactly the strip height', () => {
+  it('ad mode swaps artwork and uses footer overrides or the strip shift', () => {
     for (const t of templates) {
       expect(resolveTemplate(t, false)).toBe(t);
       const ad = resolveTemplate(t, true);
@@ -40,7 +41,7 @@ describe('ad registry', () => {
       // Automatic shift unless that ad artwork's footer moved differently (explicit override).
       if (t.ad.layout.date) expect(ad.date).toEqual(t.ad.layout.date);
       else expect(ad.date).toEqual({ ...t.date, y: t.date.y - t.ad.stripHeight });
-      if (t.ad.layout.qr) expect(ad.qr).toEqual(t.ad.layout.qr);
+      if (t.ad.layout.qr !== undefined) expect(ad.qr).toEqual(t.ad.layout.qr);
       else if (t.qr) expect(ad.qr).toEqual({ ...t.qr, y: t.qr.y - t.ad.stripHeight });
     }
   });
@@ -53,6 +54,7 @@ describe('ad registry', () => {
       const boxes = [ad.titleRegion, ad.photo, ad.photoTag, ad.qr].filter((b) => b !== null);
       for (const b of boxes) expect(b.y + b.height, t.id).toBeLessThanOrEqual(slot.y + 1);
       expect(ad.date.y + ad.date.fontSize * 1.15).toBeLessThanOrEqual(slot.y);
+      if (ad.qr) expect(slot.y - (ad.qr.y + ad.qr.height), t.id).toBeGreaterThanOrEqual(10);
     }
   });
 });
@@ -64,7 +66,7 @@ describe('ad creative fit', () => {
     expect(z).toBeLessThan(10);
   });
   const slot = adSlot(templates[0]!);
-  it('a 1600 × 148 creative fills the strip edge to edge', () => {
+  it('a 1080 × 165 creative fills the strip edge to edge', () => {
     const s = adCreativeStyle(templates[0]!, AD);
     expect(Math.abs((s.left as number))).toBeLessThan(0.5);
     expect(Math.abs((s.top as number))).toBeLessThan(0.5);
@@ -86,13 +88,14 @@ describe('ad state', () => {
     expect(cardReducer(s, { type: 'SET_AD_VISIBLE', visible: true })).toBe(s);
   });
 
-  it('a creative turns ad mode on, shifts the QR, keeps nudges; off restores; reset clears both', () => {
+  it('a creative turns ad mode on and keeps the QR nudge relative to the active footer', () => {
     const t = templates[0]!;
     let s = cardReducer(createCardState('x'), { type: 'SET_QR_POSITION', position: { x: t.qr!.x + 5, y: t.qr!.y + 7 } });
     s = cardReducer(s, { type: 'SET_AD_IMAGE', image: AD });
     expect(s.adVisible).toBe(true);
     expect(s.adImage).toEqual(AD);
-    expect(s.qrPosition).toEqual({ x: t.qr!.x + 5, y: t.qr!.y + 7 - AD_STRIP_HEIGHT });
+    const ad = resolveTemplate(t, true);
+    expect(s.qrPosition).toEqual({ x: ad.qr!.x + 5, y: ad.qr!.y + 7 });
     expect(s.titlePosition).toEqual(layoutDefaults(resolveTemplate(t, true)).titlePosition);
 
     const off = cardReducer(s, { type: 'SET_AD_VISIBLE', visible: false });
@@ -126,8 +129,7 @@ describe('headline layout', () => {
         // Wide: ≤ 70 layout px side margins, but never touching the card edge.
         expect(v.title.x).toBeGreaterThan(30);
         expect(v.title.x).toBeLessThanOrEqual(70);
-        // Three 75px lines (line-height 1.3) fit below the default top — except the no-category
-        // ad card, whose panel ends at 1476 (artwork): room for two lines there.
+        // The shorter no-category ad panel fits two 75 px lines at line-height 1.3.
         const lines = v.id === 'common-card-without-details' && v.src.includes('/ad-') ? 2 : 3;
         expect(r.y + r.height - v.title.y, v.id).toBeGreaterThanOrEqual(lines * 75 * 1.3);
       }
@@ -135,31 +137,24 @@ describe('headline layout', () => {
   });
 });
 
-describe('breaking-news footer (design spec)', () => {
-  it('date at (77, 1276), QR at the shared redesign spot; ad shifts both by the strip', () => {
-    const t = templates.find((x) => x.id === 'breaking-news')!;
-    const common = templates.find((x) => x.id === 'common-card')!;
-    expect(t.date).toMatchObject({ x: 77, y: 1276 });
-    expect(t.qr).toEqual(common.qr);
-    expect(t.ad.layout.date).toBeUndefined();
-    expect(resolveTemplate(t, true).date).toMatchObject({ x: 77, y: 1276 - AD_STRIP_HEIGHT });
-  });
-});
-
-describe('redesigned photo windows and old-stack ad footer', () => {
-  it('Photo at bottom: window at the measured artwork rows, base and ad', () => {
-    const t = templates.find((x) => x.id === 'common-card-bottom')!;
-    // Base art: transparent rows 799–1762 (artwork px) → layout.
-    expect(t.photo).toEqual({ x: 0, y: Math.round(799 * 0.675), width: 1080, height: Math.round(963 * 0.675) });
-    // Ad art: clear from 651; rows 1371–1614 are a dark gradient over the photo, so the photo
-    // must reach 1615 or that gradient darkens the bare card instead.
-    expect(resolveTemplate(t, true).photo).toEqual({ x: 0, y: Math.round(652 * 0.675), width: 1080, height: Math.round(963 * 0.675) });
-  });
-  it('no-category ad art keeps the old right-hand footer: date and QR stay on its icons', () => {
-    const t = templates.find((x) => x.id === 'common-card-without-details')!;
-    const ad = resolveTemplate(t, true);
-    expect(ad.date.x).toBe(Math.round(1284 * 0.675));
-    expect(ad.qr!.x).toBe(Math.round(1066 * 0.675));
-    expect(t.qr).not.toBeNull();
+describe('measured artwork geometry', () => {
+  it.each([
+    ['common-card', [0, 650, 461, 626, 159, 49, 80, 1263, 1229], [0, 627, 461, 602, 159, 49, 80, 1120, 1086]],
+    ['common-card-without-details', [0, 650, 80, 1263, 1214], [0, 653, 80, 1120, 1086]],
+    ['common-card-bottom', [540, 1190, 460, 95, 160, 49, 80, 1263, 1229], [429, 1062, 460, 44, 159, 48, 80, 1120, 1086]],
+    ['special-card-top', [0, 1350, 80, 1263, 1229], [0, 1185, 80, 1121, 1087]],
+    ['special-card-bottom', [0, 1350, 80, 1273, 1239], [0, 1185, 80, 1118, 1084]],
+    ['just-in', [0, 847, 69, 1292, 1242], [0, 715, 80, 1143, 1081]],
+    ['breaking-news', [80, 1275, 1226], [80, 1133, 1083]],
+  ])('%s follows the photo window, pill and footer in both artworks', (id, base, ad) => {
+    const template = templates.find((t) => t.id === id)!;
+    for (const [variant, expected] of [[template, base], [resolveTemplate(template, true), ad]] as const) {
+      const { photo, photoTag, date, qr } = variant;
+      expect([
+        ...(photo ? [photo.y, photo.y + photo.height] : []),
+        ...(photoTag ? [photoTag.x, photoTag.y, photoTag.width, photoTag.height] : []),
+        date.x, date.y, qr?.y,
+      ]).toEqual(expected);
+    }
   });
 });
