@@ -2,6 +2,17 @@
 
 Create editable Star News article and custom cards, preview branded layouts, and export a 1080 x 1350 PNG entirely in the browser.
 
+## Share setup
+
+Sharing is off by default in all environments. The panel shares the same native PNG as Download, with an optional caption. Before enabling OAuth, configure a distinct Workers KV namespace in each relevant environment. Add `"kv_namespaces": [{ "binding": "SHARE_SESSIONS", "id": "<namespace-id>" }]` to that environment in `wrangler.jsonc` and set a random `SHARE_SESSION_KEY` of at least 32 characters as a Worker secret.
+
+- **Facebook Pages.** Configure Facebook Login and add your exact HTTPS callback URL ending in `/api/facebook/callback` to Valid OAuth Redirect URIs. Set `FB_REDIRECT_URI` and supply `FB_APP_ID` and `FB_APP_SECRET` via Wrangler secrets. Use an app-role account with publishing access to a test Page in development. The app owner must obtain App Review and the required access levels for `pages_show_list`, `pages_read_engagement` and `pages_manage_posts` before enabling `SHARE_FACEBOOK` for regular users.
+- **YouTube Community.** Set `SHARE_YOUTUBE` to show the manual download and caption handoff. The Community publishing API is currently restricted to approved Google Cloud launch partners. For an approved project, enable YouTube Data API v3, configure the OAuth consent screen, register an exact callback ending in `/api/youtube/callback`, set `GOOGLE_REDIRECT_URI` and supply `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` via Wrangler secrets. Then enable `SHARE_YOUTUBE_PILOT`. A project or channel without API access can use the manual handoff.
+
+Set Worker secrets with `wrangler secret put NAME --env staging` or `--env production`. For local testing use `.dev.vars` and the registered loopback callback on the same origin as the editor. The Share panel opens OAuth in a separate tab so the current card and caption stay in the editor. Disconnect deletes the local connection. Authorization can also be revoked in the provider account.
+
+The worker checks publishing access again before each post. It accepts the original 1080 × 1350 PNG up to 4 MB. An ambiguous publish result tells the editor to check the destination before trying again. See the [provider research](docs/research/share-providers.md) for scopes, limits, and source links.
+
 ## Features
 
 - Seven portrait templates: five article layouts and two custom layouts, each with an advertisement artwork variant.

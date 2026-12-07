@@ -11,8 +11,11 @@
     "directory": "./dist"
   },
   "observability": {
-    "enabled": true
+    "enabled": true,
+    "redact_query_string": true,
+    "traces": { "enabled": false }
   },
+  // Before enabling OAuth, add a SHARE_SESSIONS KV binding to the selected environment.
   "ratelimits": [
     {
       "name": "ARTICLE_RATE_LIMITER",
@@ -32,6 +35,12 @@
     }
   ],
   "vars": {
+    "SHARE_FACEBOOK": "false",
+    "SHARE_YOUTUBE": "false",
+    "SHARE_YOUTUBE_PILOT": "false",
+    // FB_APP_ID and GOOGLE_CLIENT_ID are supplied per environment as secrets.
+    "FB_REDIRECT_URI": "http://127.0.0.1:8788/api/facebook/callback",
+    "GOOGLE_REDIRECT_URI": "http://127.0.0.1:8788/api/youtube/callback",
     "ARTICLE_CACHE_TTL_SECONDS": "300",
     "IMAGE_CACHE_TTL_SECONDS": "900"
   },
@@ -39,6 +48,11 @@
     "staging": {
       "name": "star-news-photocard-staging",
       "vars": {
+        "SHARE_FACEBOOK": "false",
+        "SHARE_YOUTUBE": "false",
+        "SHARE_YOUTUBE_PILOT": "false",
+        "FB_REDIRECT_URI": "",
+        "GOOGLE_REDIRECT_URI": "",
         "ARTICLE_CACHE_TTL_SECONDS": "300",
         "IMAGE_CACHE_TTL_SECONDS": "900"
       },
@@ -64,6 +78,11 @@
     "production": {
       "name": "star-news-photocard-production",
       "vars": {
+        "SHARE_FACEBOOK": "false",
+        "SHARE_YOUTUBE": "false",
+        "SHARE_YOUTUBE_PILOT": "false",
+        "FB_REDIRECT_URI": "",
+        "GOOGLE_REDIRECT_URI": "",
         "ARTICLE_CACHE_TTL_SECONDS": "300",
         "IMAGE_CACHE_TTL_SECONDS": "900"
       },

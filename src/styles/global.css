@@ -43,6 +43,23 @@ input,textarea{caret-color:var(--signal)}
 
 /* ---------- Workspace: controls scroll, preview sticks ---------- */
 .workspace{display:grid;grid-template-columns:minmax(340px,440px) minmax(0,1fr);gap:28px;align-items:start}
+.share-panel{min-width:0}
+.share-panel h2{font-size:1rem;margin:0 0 12px}
+.share-tabs{display:flex;gap:6px;border-bottom:1px solid var(--line)}
+.share-tabs button{flex:1;min-height:44px;border:0;border-bottom:2px solid transparent;background:none;color:var(--muted);padding:6px;font-weight:700;cursor:pointer}
+.share-tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--signal)}
+.share-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px}
+.share-actions .button{text-decoration:none;min-height:44px}
+.share-target{display:flex;align-items:center;gap:8px}
+.share-target select{min-width:0}
+.share-target img{border-radius:50%;flex:none}
+.share-panel .status{margin:12px 0 0;overflow-wrap:anywhere}
+@media(min-width:1200px){
+  .workspace-sharing{grid-template-columns:minmax(340px,400px) minmax(0,1fr) minmax(252px,300px);gap:20px}
+  .workspace-sharing .share-panel{position:sticky;top:16px}
+}
+@media(min-width:901px) and (max-width:1199px){.workspace-sharing .share-panel{grid-column:1/-1}}
+@media(max-width:900px){.workspace-sharing .share-panel{grid-row:3}}
 .controls{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:22px;box-shadow:var(--shadow-sm)}
 .controls fieldset{border:0;border-top:1px solid var(--line);margin:0 0 20px;padding:20px 0 0;min-width:0}
 .controls section:first-child fieldset{border-top:0;padding-top:0}

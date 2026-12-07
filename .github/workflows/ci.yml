@@ -43,7 +43,11 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       # Throwaway signing secret for the local wrangler dev server; never a real secret.
-      - run: echo "IMAGE_TOKEN_SECRET=$(openssl rand -hex 32)" > .dev.vars
+      - run: |
+          echo "IMAGE_TOKEN_SECRET=$(openssl rand -hex 32)" > .dev.vars
+          echo "SHARE_SESSION_KEY=$(openssl rand -hex 32)" >> .dev.vars
+          echo "FB_APP_SECRET=ci-placeholder-not-a-provider-secret" >> .dev.vars
+          echo "GOOGLE_CLIENT_SECRET=ci-placeholder-not-a-provider-secret" >> .dev.vars
       - run: npm run test:e2e
         env:
           CI: 'true'

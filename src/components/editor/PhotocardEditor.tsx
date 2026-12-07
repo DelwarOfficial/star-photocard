@@ -15,6 +15,8 @@ import { S, UI_LANG, type LayerKey } from '../../lib/i18n/strings';
 import { Icon, StarMark } from './Icon';
 import { TemplatePicker } from './TemplatePicker';
 import { NudgePad, RangeField, SectionHead } from './Controls';
+import SharePanel from './SharePanel';
+import type { shareAvailability } from '../../lib/share/availability';
 import { isStarNewsHost, shortArticleUrl } from '../../lib/article/normalizeArticleUrl';
 
 type ArticlePayload = {
@@ -71,7 +73,10 @@ function exportFailureMessage(err: unknown, action: 'download' | 'copy'): string
 }
 
 /** imageSigningReady: false when the server has no usable IMAGE_TOKEN_SECRET (set by the page). */
-export default function PhotocardEditor({ imageSigningReady = true }: { imageSigningReady?: boolean }) {
+export default function PhotocardEditor({ imageSigningReady = true, sharing }: {
+  imageSigningReady?: boolean;
+  sharing?: ReturnType<typeof shareAvailability>;
+}) {
   // Keep SSR and the first client render stable; auto-fill the Dhaka date after mount.
   const [card, rawDispatch] = useReducer(cardReducer, undefined, () => createCardState(''));
   useEffect(() => { rawDispatch({ type: 'INITIALIZE_DATE', date: todayBanglaDate() }); }, []);
@@ -681,7 +686,7 @@ export default function PhotocardEditor({ imageSigningReady = true }: { imageSig
         </div>
       </header>
 
-      <div className="workspace">
+      <div className={`workspace${sharing?.facebook || sharing?.youtube ? ' workspace-sharing' : ''}`}>
         <div className="controls" aria-label={S.sections.controls}>
           {!imageSigningReady && (
             <div className="config-warning" role="alert">
@@ -1326,6 +1331,11 @@ export default function PhotocardEditor({ imageSigningReady = true }: { imageSig
             </span>
           </p>
         </section>
+        {sharing && (sharing.facebook || sharing.youtube) && (
+          <SharePanel availability={sharing} canExport={canExport && exporting === 'idle'}
+            defaultCaption={[card.title.replaceAll('*', '').trim(), isArticle ? card.articleUrl : ''].filter(Boolean).join('\n\n')}
+            exportBlob={exportBlob} download={download} />
+        )}
       </div>
 
       {toast && (

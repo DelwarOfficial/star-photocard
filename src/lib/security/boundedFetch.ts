@@ -194,7 +194,7 @@ async function readHeadBytes(response: Response, count: number): Promise<Uint8Ar
   return head.subarray(0, filled);
 }
 
-async function readBoundedBytes(response: Response, maxBytes: number): Promise<Uint8Array> {
+export async function readBoundedBytes(response: Request | Response, maxBytes: number): Promise<Uint8Array> {
   const reader = response.body?.getReader();
   if (!reader) throw new Error('EMPTY_RESPONSE');
   const chunks: Uint8Array[] = [];
