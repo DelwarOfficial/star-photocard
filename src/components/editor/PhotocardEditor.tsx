@@ -686,7 +686,7 @@ export default function PhotocardEditor({ imageSigningReady = true, sharing }: {
         </div>
       </header>
 
-      <div className={`workspace${sharing?.facebook || sharing?.youtube ? ' workspace-sharing' : ''}`}>
+      <div className={`workspace${sharing?.facebook || sharing?.facebookPreview || sharing?.youtube ? ' workspace-sharing' : ''}`}>
         <div className="controls" aria-label={S.sections.controls}>
           {!imageSigningReady && (
             <div className="config-warning" role="alert">
@@ -1331,7 +1331,7 @@ export default function PhotocardEditor({ imageSigningReady = true, sharing }: {
             </span>
           </p>
         </section>
-        {sharing && (sharing.facebook || sharing.youtube) && (
+        {sharing && (sharing.facebook || sharing.facebookPreview || sharing.youtube) && (
           <SharePanel availability={sharing} canExport={canExport && exporting === 'idle'}
             defaultCaption={[card.title.replaceAll('*', '').trim(), isArticle ? card.articleUrl : ''].filter(Boolean).join('\n\n')}
             exportBlob={exportBlob} download={download} />

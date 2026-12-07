@@ -30,7 +30,9 @@ export default function SharePanel({ availability, canExport, defaultCaption, ex
   exportBlob: () => Promise<Blob>;
   download: () => Promise<void>;
 }) {
-  const tabs = (['facebook', 'youtube'] as const).filter((key) => availability[key]);
+  const tabs = (['facebook', 'youtube'] as const).filter((key) =>
+    availability[key] || (key === 'facebook' && availability.facebookPreview),
+  );
   const [provider, setProvider] = useState<ShareProvider>(tabs[0] ?? 'facebook');
   const [caption, setCaption] = useState<string | null>(null);
   const [targets, setTargets] = useState<Target[] | null>(null);
@@ -41,6 +43,7 @@ export default function SharePanel({ availability, canExport, defaultCaption, ex
   const captionRef = useRef<HTMLTextAreaElement>(null);
   const connectionSignal = useRef<AbortSignal | null>(null);
   const manualYouTube = provider === 'youtube' && (!availability.youtubePilot || manual);
+  const facebookPreview = provider === 'facebook' && !availability.facebook;
   const text = caption ?? defaultCaption.slice(0, CAPTION_LIMIT);
 
   const report = useCallback((error: unknown) => {
@@ -70,7 +73,7 @@ export default function SharePanel({ availability, canExport, defaultCaption, ex
   }, [provider, report]);
 
   useEffect(() => {
-    if (manualYouTube) return;
+    if (manualYouTube || facebookPreview) return;
     const controller = new AbortController();
     connectionSignal.current = controller.signal;
     void load(controller.signal);
@@ -82,7 +85,7 @@ export default function SharePanel({ availability, canExport, defaultCaption, ex
       if (data.status === 'failed') setNotice({ text: 'Connection failed. Reopen the sign-in window to try again.', error: true });
     };
     return () => { controller.abort(); channel.close(); };
-  }, [load, manualYouTube, provider]);
+  }, [facebookPreview, load, manualYouTube, provider]);
 
   function chooseTab(next: ShareProvider) {
     if (provider === next) return;
@@ -157,7 +160,9 @@ export default function SharePanel({ availability, canExport, defaultCaption, ex
         <div key={tab} hidden role="tabpanel" id={`share-content-${tab}`} aria-labelledby={`share-tab-${tab}`} />
       ))}
       <div role="tabpanel" id={`share-content-${provider}`} aria-labelledby={`share-tab-${provider}`} aria-busy={busy}>
-        {manualYouTube ? (
+        {facebookPreview ? (
+          <p className="field-note">Facebook sign-in will be available after the Meta app setup is approved.</p>
+        ) : manualYouTube ? (
           <p className="field-note">Download the card, then open YouTube to create an image post and paste your caption.</p>
         ) : targets ? (
           <>
