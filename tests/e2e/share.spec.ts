@@ -90,3 +90,20 @@ test('shares an exported photocard through a mocked OAuth popup and offers the Y
   expect(download.suggestedFilename()).toMatch(/\.png$/);
   expect(await readFile((await download.path())!)).toEqual(uploaded!.png);
 });
+
+test('share tabs stay clickable above the sticky preview at laptop widths', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'Sticky preview applies from 901px');
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await page.route(/\/$/, async (route) => {
+    const source = await route.fetch();
+    const html = (await source.text()).replace(/((?:&quot;|")(?:(?:facebookPreview)|(?:youtube))(?:&quot;|"):\[0,)false/g, '$1true');
+    await route.fulfill({ response: source, body: html });
+  });
+  await page.goto('/');
+  await page.locator('astro-island:not([ssr])').waitFor({ state: 'attached' });
+  const panel = page.getByRole('complementary', { name: 'Share' });
+  // A plain click fails when another element covers the tab.
+  await panel.getByRole('tab', { name: 'YouTube Community' }).click();
+  await expect(panel.getByRole('tab', { name: 'YouTube Community' })).toHaveAttribute('aria-selected', 'true');
+  await expect(panel.getByRole('link', { name: /Open YouTube/ })).toBeVisible();
+});

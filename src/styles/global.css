@@ -58,7 +58,8 @@ input,textarea{caret-color:var(--signal)}
   .workspace-sharing{grid-template-columns:minmax(340px,400px) minmax(0,1fr) minmax(252px,300px);gap:20px}
   .workspace-sharing .share-panel{position:sticky;top:16px}
 }
-@media(min-width:901px) and (max-width:1199px){.workspace-sharing .share-panel{grid-column:1/-1}}
+/* Full-width row below the sticky preview: lift it so the preview cannot paint over its tabs while scrolling. */
+@media(min-width:901px) and (max-width:1199px){.workspace-sharing .share-panel{grid-column:1/-1;position:relative;z-index:1}}
 @media(max-width:900px){.workspace-sharing .share-panel{grid-row:3}}
 .controls{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:22px;box-shadow:var(--shadow-sm)}
 .controls fieldset{border:0;border-top:1px solid var(--line);margin:0 0 20px;padding:20px 0 0;min-width:0}
