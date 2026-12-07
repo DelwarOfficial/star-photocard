@@ -89,7 +89,7 @@
         { "binding": "SHARE_SESSIONS", "id": "2f75f80450864f26850cae28f5dc727f" }
       ],
 			"vars": {
-				"SHARE_FACEBOOK": "false",
+				"SHARE_FACEBOOK": "true",
         "SHARE_FACEBOOK_PREVIEW": "true",
         "SHARE_YOUTUBE": "true",
 				"SHARE_YOUTUBE_PILOT": "false",
