@@ -1333,7 +1333,7 @@ export default function PhotocardEditor({ imageSigningReady = true, sharing }: {
         </section>
         {sharing && (sharing.facebook || sharing.facebookPreview || sharing.youtube) && (
           <SharePanel availability={sharing} canExport={canExport && exporting === 'idle'}
-            defaultCaption={[card.title.replaceAll('*', '').trim(), isArticle ? card.articleUrl : ''].filter(Boolean).join('\n\n')}
+            defaultCaption={card.title.replaceAll('*', '').trim()}
             exportBlob={exportBlob} download={download} />
         )}
       </div>

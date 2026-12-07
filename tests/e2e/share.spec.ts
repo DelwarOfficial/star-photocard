@@ -75,7 +75,7 @@ test('shares an exported photocard through a mocked OAuth popup and offers the Y
   await expect(panel.getByText('Connected to Facebook.')).toBeVisible();
   await popup.close();
   await panel.getByLabel('Facebook Page', { exact: true }).selectOption('123');
-  await expect(panel.getByLabel('Caption (optional)')).toHaveValue('Share this photocard\n\n' + ARTICLE);
+  await expect(panel.getByLabel('Caption (optional)')).toHaveValue('Share this photocard');
   await panel.getByLabel('Caption (optional)').fill('Editorial caption');
   await panel.getByRole('button', { name: 'Share card' }).click();
   await expect(panel.getByRole('link', { name: /View post/ })).toHaveAttribute('href', 'https://www.facebook.com/123/posts/45');
