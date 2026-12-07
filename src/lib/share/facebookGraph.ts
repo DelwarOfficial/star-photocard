@@ -60,7 +60,7 @@ async function graph<T>(path: string, schema: z.ZodType<T>, options: {
         method: options.upload ? 'POST' : 'GET',
         headers: options.accessToken ? { authorization: `Bearer ${options.accessToken}` } : {},
         body: options.upload ?? null,
-        redirect: 'error',
+        redirect: 'manual', // Workers fetch rejects 'error'; a 3xx fails below as not ok.
         signal: AbortSignal.timeout(8000),
       });
       const bytes = await readBoundedBytes(response, 512 * 1024);

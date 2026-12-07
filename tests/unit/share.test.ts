@@ -102,6 +102,8 @@ describe('provider sharing routes', () => {
     expect(disconnected.status).toBe(204);
     expect(f.values.size).toBe(0);
     expect((await f.call('targets', { headers: { cookie } })).status).toBe(401);
+    // Workers fetch throws on redirect: 'error'; only 'follow' and 'manual' are supported.
+    expect(calls.every(([, init]) => init?.redirect === 'manual')).toBe(true);
   });
 
   it('maps an expired Facebook token and never retries ambiguous publishing', async () => {
@@ -154,6 +156,7 @@ describe('provider sharing routes', () => {
     expect(await fallback.json()).toMatchObject({ error: { code: 'YOUTUBE_MANUAL' } });
     expect((await f.call('disconnect', { method: 'POST', headers: { origin, cookie } })).status).toBe(204);
     expect(f.values.size).toBe(0);
+    expect(f.fetcher.mock.calls.every(([, init]) => init?.redirect === 'manual')).toBe(true);
   });
 
   it('fails closed when disabled or throttled', async () => {

@@ -27,7 +27,7 @@ async function youtube<T>(url: string, schema: z.ZodType<T>, init: RequestInit, 
   if (retryAfter > Date.now()) throw unavailable();
   for (let attempt = 0; attempt < (mode === 'read' ? 2 : 1); attempt++) {
     try {
-      const response = await fetcher(url, { ...init, redirect: 'error', signal: AbortSignal.timeout(8000) });
+      const response = await fetcher(url, { ...init, redirect: 'manual', signal: AbortSignal.timeout(8000) });
       const bytes = await readBoundedBytes(response, 512 * 1024);
       const payload: unknown = JSON.parse(new TextDecoder().decode(bytes));
       if (!response.ok) {
