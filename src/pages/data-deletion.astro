@@ -1,0 +1,24 @@
+---
+import AppLayout from '../layouts/AppLayout.astro';
+
+export const prerender = true;
+---
+<AppLayout title="Data deletion · Star News Photocard" description="How to delete the Facebook data that Star News Photocard stores.">
+  <main class="legal-page">
+    <h1>Data deletion</h1>
+    <p>Star News Photocard lets Star News editors publish photocards to Facebook Pages they manage. When you connect Facebook, the app stores only an encrypted access session. It does not store your profile, your Page list or your posts.</p>
+    <h2>What we store</h2>
+    <ul>
+      <li>An encrypted Facebook access token, kept for up to 30 days and then deleted automatically.</li>
+      <li>A random session ID in a secure cookie in your browser.</li>
+    </ul>
+    <h2>How to delete it</h2>
+    <ol>
+      <li>Open the Photocard app, go to the Share panel, open the Facebook Pages tab, and click <strong>Disconnect</strong>. This deletes the stored session immediately.</li>
+      <li>You can also remove the app on Facebook: go to <strong>Settings &amp; privacy → Settings → Business integrations</strong>, select <strong>Star News API</strong>, and click <strong>Remove</strong>. The app can no longer use the token after that.</li>
+      <li>For any other request, email <a href="mailto:digital@starnews.com.bd">digital@starnews.com.bd</a>. We reply within 30 days.</li>
+    </ol>
+    <p>Posts you published to a Page belong to that Page. Delete them on Facebook.</p>
+    <p lang="bn">ডেটা মুছতে Share প্যানেলে Facebook ট্যাবের <strong>Disconnect</strong> চাপুন, অথবা Facebook-এর Business integrations থেকে অ্যাপটি সরিয়ে দিন।</p>
+  </main>
+</AppLayout>
