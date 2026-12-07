@@ -4,7 +4,7 @@ Create editable Star News article and custom cards, preview branded layouts, and
 
 ## Share setup
 
-Sharing is off by default in all environments. The panel shares the same native PNG as Download, with an optional caption. Before enabling OAuth, configure a distinct Workers KV namespace in each relevant environment. Add `"kv_namespaces": [{ "binding": "SHARE_SESSIONS", "id": "<namespace-id>" }]` to that environment in `wrangler.jsonc` and set a random `SHARE_SESSION_KEY` of at least 32 characters as a Worker secret.
+The panel shares the same native PNG as Download, with an optional caption. Staging exposes Facebook and the YouTube manual handoff. Production exposes the YouTube manual handoff. OAuth uses a distinct Workers KV namespace bound as `SHARE_SESSIONS` in each environment and a separate random `SHARE_SESSION_KEY` of at least 32 characters.
 
 - **Facebook Pages.** Configure Facebook Login and add your exact HTTPS callback URL ending in `/api/facebook/callback` to Valid OAuth Redirect URIs. Set `FB_REDIRECT_URI` and supply `FB_APP_ID` and `FB_APP_SECRET` via Wrangler secrets. Use an app-role account with publishing access to a test Page in development. The app owner must obtain App Review and the required access levels for `pages_show_list`, `pages_read_engagement` and `pages_manage_posts` before enabling `SHARE_FACEBOOK` for regular users.
 - **YouTube Community.** Set `SHARE_YOUTUBE` to show the manual download and caption handoff. The Community publishing API is currently restricted to approved Google Cloud launch partners. For an approved project, enable YouTube Data API v3, configure the OAuth consent screen, register an exact callback ending in `/api/youtube/callback`, set `GOOGLE_REDIRECT_URI` and supply `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` via Wrangler secrets. Then enable `SHARE_YOUTUBE_PILOT`. A project or channel without API access can use the manual handoff.
@@ -237,7 +237,7 @@ Both named environments currently limit article requests to **10 per 60 seconds*
 | --- | --- | --- | --- |
 | Default | `star-news-photocard` | `1001` | `2001` |
 | Staging | `star-news-photocard-staging` | `1002` | `2002` |
-| Production | `star-news-photocard-production` | `1003` | `2003` |
+| Production | `starphotocard` | `1003` | `2003` |
 
 After changing bindings, run `npm run cf-typegen`.
 
@@ -273,7 +273,7 @@ openssl rand -hex 32   # or: node -e "console.log(require('crypto').randomBytes(
 | Environment | Worker | Command |
 | --- | --- | --- |
 | Staging (`wrangler.jsonc` → `env.staging`) | `star-news-photocard-staging` | `npx wrangler secret put IMAGE_TOKEN_SECRET --env staging` |
-| Production (`wrangler.jsonc` → `env.production`) | `star-news-photocard-production` | `npx wrangler secret put IMAGE_TOKEN_SECRET --env production` |
+| Production (`wrangler.jsonc` → `env.production`) | `starphotocard` | `npx wrangler secret put IMAGE_TOKEN_SECRET --env production` |
 | Local dev / `npm run preview` | — | `.dev.vars` (see Quickstart) |
 | CI | — | the workflow writes a throwaway `.dev.vars` per run |
 

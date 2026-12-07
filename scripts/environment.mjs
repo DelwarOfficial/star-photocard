@@ -16,7 +16,8 @@ run(['node_modules/astro/bin/astro.mjs', 'build']);
 const config = JSON.parse(readFileSync('dist/server/wrangler.json', 'utf8'));
 const namespaces = environment === 'staging' ? ['1002', '2002'] : ['1003', '2003'];
 const names = ['ARTICLE_RATE_LIMITER', 'IMAGE_RATE_LIMITER'];
-if (config.name !== 'star-news-photocard-' + environment || !names.every((name, index) =>
+const workerName = environment === 'staging' ? 'star-news-photocard-staging' : 'starphotocard';
+if (config.name !== workerName || !names.every((name, index) =>
   config.ratelimits.some(binding => binding.name === name && binding.namespace_id === namespaces[index]))) {
   throw new Error('Generated configuration does not match selected environment');
 }
