@@ -111,8 +111,22 @@ export async function exchangeFacebookCode(config: { appId: string; secret: stri
   }, fetcher);
 }
 
+const permissionResponse = z.object({ data: z.array(z.object({ permission: z.string(), status: z.string() })) });
+
+/** Explains an empty Page list, so an editor knows what to fix. */
+export async function facebookEmptyReason(accessToken: string, skipped: number, fetcher: typeof fetch) {
+  const { data } = await graph('me/permissions', permissionResponse, { accessToken, retryRead: true }, fetcher);
+  const granted = new Set(data.filter((item) => item.status === 'granted').map((item) => item.permission));
+  const missing = FACEBOOK_SCOPES.split(',').filter((scope) => !granted.has(scope));
+  console.info(JSON.stringify({ event: 'share_targets_empty', provider: 'facebook', missing, skipped }));
+  if (missing.length) return 'Facebook did not grant Page access to this app. Click Disconnect, connect again, and allow every permission.';
+  if (skipped) return `Facebook found ${skipped} Page${skipped === 1 ? '' : 's'}, but this account cannot create posts there. Ask a Page admin for Content access.`;
+  return 'Facebook shared no Pages with this app. In Facebook Settings → Business integrations, remove Star News API, then connect again and choose your Pages.';
+}
+
 export async function facebookPages(accessToken: string, fetcher: typeof fetch) {
   const pages = new Map<string, { id: string; name: string; avatar?: string; token: string }>();
+  let skipped = 0;
   let after: string | undefined;
   for (let i = 0; i < 10; i++) {
     const result = await graph('me/accounts', pageResponse, {
@@ -120,12 +134,12 @@ export async function facebookPages(accessToken: string, fetcher: typeof fetch) 
       accessToken, retryRead: true,
     }, fetcher);
     for (const page of result.data) {
-      if (!page.access_token || !page.tasks?.includes('CREATE_CONTENT')) continue;
+      if (!page.access_token || !page.tasks?.includes('CREATE_CONTENT')) { skipped++; continue; }
       const picture = page.picture?.data.url;
       const avatar = picture && /^https:\/\/[a-z0-9.-]+\.fbcdn\.net\//i.test(picture) ? picture : undefined;
       pages.set(page.id, { id: page.id, name: page.name, ...(avatar ? { avatar } : {}), token: page.access_token });
     }
-    if (!result.paging?.next) return pages;
+    if (!result.paging?.next) return { pages, skipped };
     const cursor = result.paging.cursors?.after;
     if (!cursor || cursor === after) break;
     after = cursor;

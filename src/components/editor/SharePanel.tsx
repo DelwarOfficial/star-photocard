@@ -37,6 +37,7 @@ export default function SharePanel({ availability, canExport, defaultCaption, ex
   const [caption, setCaption] = useState<string | null>(null);
   const [targets, setTargets] = useState<Target[] | null>(null);
   const [target, setTarget] = useState('');
+  const [emptyReason, setEmptyReason] = useState<string>();
   const [busy, setBusy] = useState(false);
   const [manual, setManual] = useState(false);
   const [notice, setNotice] = useState<Notice>();
@@ -56,9 +57,10 @@ export default function SharePanel({ availability, canExport, defaultCaption, ex
 
   const load = useCallback(async (signal?: AbortSignal) => {
     try {
-      const data = await api<{ targets: Target[] }>(provider, 'targets', { signal: signal ?? null });
+      const data = await api<{ targets: Target[]; reason?: string }>(provider, 'targets', { signal: signal ?? null });
       if (signal?.aborted) return;
       setTargets(data.targets);
+      setEmptyReason(data.reason);
       setTarget((previous) => data.targets.some((item) => item.id === previous) ? previous : '');
       setNotice(undefined);
     } catch (error) {
@@ -175,7 +177,7 @@ export default function SharePanel({ availability, canExport, defaultCaption, ex
                 {targets.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
               </select>
             </div>
-            {targets.length === 0 && <p className="field-note">No eligible destinations found on this account.</p>}
+            {targets.length === 0 && <p className="field-note">{emptyReason ?? 'No eligible destinations found on this account.'}</p>}
           </>
         ) : (
           <div className="share-actions">

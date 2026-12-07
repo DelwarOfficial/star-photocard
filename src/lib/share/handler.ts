@@ -3,7 +3,7 @@ import { EXPORT_HEIGHT, EXPORT_WIDTH } from '../../config/templates';
 import { readBoundedBytes, verifyImageSignature } from '../security/boundedFetch';
 import { enforceRateLimit } from '../security/requestLimits';
 import { shareAvailability } from './availability';
-import { exchangeFacebookCode, FACEBOOK_SCOPES, FACEBOOK_VERSION, facebookPages, publishFacebook, reconnect, ShareError } from './facebookGraph';
+import { exchangeFacebookCode, FACEBOOK_SCOPES, FACEBOOK_VERSION, facebookEmptyReason, facebookPages, publishFacebook, reconnect, ShareError } from './facebookGraph';
 import { channelId, manualYouTube, publishYouTube, youtubeChannels, youtubeToken, YOUTUBE_SCOPE } from './youtubeApi';
 
 export type ShareProvider = 'facebook' | 'youtube';
@@ -160,6 +160,8 @@ export async function handleShare(request: Request, env: Env, provider: SharePro
         client_id: config.appId, redirect_uri: config.redirect, state, response_type: 'code',
         scope: provider === 'facebook' ? FACEBOOK_SCOPES : YOUTUBE_SCOPE,
       })) auth.searchParams.set(key, value);
+      // Ask again for permissions an editor declined earlier; Facebook skips them otherwise.
+      if (provider === 'facebook') auth.searchParams.set('auth_type', 'rerequest');
       let verifier = '';
       if (provider === 'youtube') {
         verifier = random();
@@ -217,12 +219,16 @@ export async function handleShare(request: Request, env: Env, provider: SharePro
       await saveSession(config, sessionKey, session);
     }
     const upload = action === 'share' ? await readUpload(request, provider) : null;
-    const pages = provider === 'facebook' ? await facebookPages(session.token, fetcher) : null;
+    const facebook = provider === 'facebook' ? await facebookPages(session.token, fetcher) : null;
+    const pages = facebook?.pages ?? null;
     const channels = provider === 'youtube' ? await youtubeChannels(session.token, fetcher) : null;
     if (!upload) {
       const targets = pages
         ? Array.from(pages.values(), ({ id, name, avatar }) => ({ id, name, avatar }))
         : Array.from(channels!.values());
+      if (facebook && !targets.length) {
+        return response({ targets, reason: await facebookEmptyReason(session.token, facebook.skipped, fetcher) });
+      }
       return response({ targets });
     }
     const page = pages?.get(upload.target);

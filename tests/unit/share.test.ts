@@ -47,6 +47,7 @@ function fixture(provider: ShareProvider) {
     if (provider === 'facebook') {
       expect(url.origin).toBe('https://www.facebook.com');
       expect(url.searchParams.get('scope')).toBe('pages_show_list,pages_read_engagement,pages_manage_posts');
+      expect(url.searchParams.get('auth_type')).toBe('rerequest');
       fetcher.mockResolvedValueOnce(Response.json({ access_token: 'private-short-token' }));
       fetcher.mockResolvedValueOnce(Response.json({ access_token: longToken, expires_in: 5000 }));
     } else {
@@ -104,6 +105,23 @@ describe('provider sharing routes', () => {
     expect((await f.call('targets', { headers: { cookie } })).status).toBe(401);
     // Workers fetch throws on redirect: 'error'; only 'follow' and 'manual' are supported.
     expect(calls.every(([, init]) => init?.redirect === 'manual')).toBe(true);
+  });
+
+  it('explains why the Facebook Page list is empty', async () => {
+    const f = fixture('facebook');
+    const cookie = await f.connect();
+    const granted = (...declined: string[]) => Response.json({ data: ['pages_show_list', 'pages_read_engagement', 'pages_manage_posts']
+      .map((permission) => ({ permission, status: declined.includes(permission) ? 'declined' : 'granted' })) });
+    const reason = async () => ((await (await f.call('targets', { headers: { cookie } })).json()) as { data: { targets: unknown[]; reason: string } }).data;
+    f.fetcher.mockResolvedValueOnce(Response.json({ data: [] }));
+    f.fetcher.mockResolvedValueOnce(granted('pages_show_list'));
+    expect(await reason()).toEqual({ targets: [], reason: expect.stringContaining('allow every permission') });
+    f.fetcher.mockResolvedValueOnce(Response.json({ data: [{ id: '456', name: 'Analyst only', access_token: pageToken, tasks: ['ANALYZE'] }] }));
+    f.fetcher.mockResolvedValueOnce(granted());
+    expect((await reason()).reason).toContain('found 1 Page, but');
+    f.fetcher.mockResolvedValueOnce(Response.json({ data: [] }));
+    f.fetcher.mockResolvedValueOnce(granted());
+    expect((await reason()).reason).toContain('Business integrations');
   });
 
   it('maps an expired Facebook token and never retries ambiguous publishing', async () => {
