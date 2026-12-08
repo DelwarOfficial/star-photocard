@@ -78,6 +78,11 @@ test('shares an exported photocard through a mocked OAuth popup and offers the Y
   expect(whatsapp.searchParams.get('text')).toBe(`Share this photocard\n\n${short}`);
   await expect(external.getByRole('link', { name: /Facebook/ }))
     .toHaveAttribute('href', `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(short)}`);
+  const telegram = new URL((await external.getByRole('link', { name: /Telegram/ }).getAttribute('href'))!);
+  expect(Object.fromEntries(telegram.searchParams)).toEqual({ url: short, text: 'Share this photocard' });
+  const x = new URL((await external.getByRole('link', { name: /^X\b/ }).getAttribute('href'))!);
+  expect(x.origin + x.pathname).toBe('https://x.com/intent/post');
+  expect(Object.fromEntries(x.searchParams)).toEqual({ text: 'Share this photocard', url: short });
   const messenger = (await external.getByRole('link', { name: /Messenger/ }).getAttribute('href'))!;
   expect(messenger.startsWith(isMobile ? 'fb-messenger://share/?link=' : 'https://www.facebook.com/dialog/send?app_id=123&')).toBe(true);
   const [popup] = await Promise.all([context.waitForEvent('page'), panel.getByRole('link', { name: /Connect Facebook/ }).click()]);

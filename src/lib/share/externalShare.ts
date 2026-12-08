@@ -19,6 +19,21 @@ export function facebookShareUrl(link: string) {
   return `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(link)}`;
 }
 
+function withQuery(base: string, params: Record<string, string>) {
+  const url = new URL(base);
+  for (const [key, value] of Object.entries(params)) if (value.trim()) url.searchParams.set(key, value.trim());
+  return url.href;
+}
+
+/** Telegram and X show the link as a preview below the text, so pass them apart. */
+export function telegramShareUrl(link: string, caption: string) {
+  return withQuery('https://t.me/share/url', { url: link, text: caption });
+}
+
+export function xShareUrl(link: string, caption: string) {
+  return withQuery('https://x.com/intent/post', { text: caption, url: link });
+}
+
 /** Desktop Messenger needs the Meta App ID; without it there is no desktop link. */
 export function messengerShareUrl(link: string, appId: string, mobile: boolean) {
   if (mobile) return `fb-messenger://share/?link=${encodeURIComponent(link)}`;
