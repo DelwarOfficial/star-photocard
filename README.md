@@ -336,6 +336,7 @@ tests/                 Unit, Miniflare integration and Playwright regressions
 
 ## Security notes
 
+- Search indexing is disabled with `noindex, nofollow, noimageindex` metadata and `X-Robots-Tag` response headers, including static assets via `public/_headers`. `public/robots.txt` permits crawling so compliant search engines can read those directives. This is an indexing policy, separate from the optional site password.
 - Article/image requests permit only HTTPS on `starnews.com.bd` and `www.starnews.com.bd`, without credentials and on port 443. Every redirect is revalidated; at most three are followed. There is no portable connected-IP/DNS-pinning guarantee in Workers.
 - Article JSON is streamed with an 8 KiB cap; limiting precedes parsing. HTML reads are capped at 2 MiB; a truncated response is accepted only after a complete `head`. HTML has a 15-second overall deadline and a 10-second per-hop timeout. Photo discovery probes at most four candidates within a shared 10-second budget and 5-second per-hop timeouts.
 - Image delivery independently validates HMAC-SHA-256 tokens, URL policy, MIME/signatures and an 8 MiB streamed limit, using a 10-second per-hop timeout. Cached images are reached only after token/URL verification. Hashed cache keys preserve URL path/query case.

@@ -1,0 +1,4 @@
+# Crawlers must be able to read the noindex response header and page metadata.
+# Allowing a crawl does not grant permission to index the content.
+User-agent: *
+Allow: /

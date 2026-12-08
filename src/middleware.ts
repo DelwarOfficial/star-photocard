@@ -7,6 +7,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
   const password = typeof env.SITE_PASSWORD === 'string' ? env.SITE_PASSWORD : '';
   const response = (await passwordGate(context.request, password)) ?? await next();
   const headers = new Headers(response.headers);
+  headers.set('X-Robots-Tag', 'noindex, nofollow, noimageindex');
   headers.set('X-Content-Type-Options', 'nosniff');
   headers.set('Referrer-Policy', 'no-referrer');
   headers.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');

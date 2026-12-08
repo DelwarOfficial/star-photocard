@@ -10,6 +10,7 @@ const { title, description } = Astro.props;
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content={description} />
+    <meta name="robots" content="noindex, nofollow, noimageindex" />
     <title>{title}</title>
     <link rel="icon" type="image/png" href="/photos/favicon.png" />
     <link rel="preload" href="/fonts/StarNews-SemiBold-V1.5.woff2" as="font" type="font/woff2" crossorigin />
