@@ -26,7 +26,7 @@ async function hmacKey(secret: string): Promise<CryptoKey> {
   );
 }
 
-/** Sign an approved image URL into a short-lived opaque token (URL digest + expiry + version). */
+/** Sign an approved URL, expiry and version; the encoded payload is not encrypted. */
 export async function signImageUrl(imageUrl: string, secret: string, ttlSeconds = DEFAULT_TTL_SECONDS): Promise<string> {
   const exp = Math.floor(Date.now() / 1000) + ttlSeconds;
   const payload = JSON.stringify({ v: TOKEN_VERSION, url: imageUrl, exp });

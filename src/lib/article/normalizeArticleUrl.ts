@@ -1,7 +1,6 @@
 /**
- * Exact outbound allowlist: the only Star News hosts that serve articles and images
- * (verified Nov 2026; every other *.starnews.com.bd name does not resolve). A suffix
- * match would also trust any future, forgotten or taken-over subdomain.
+ * Exact outbound allowlist for article and image requests. A suffix match
+ * would also trust any future, forgotten or taken-over subdomain.
  */
 const STAR_NEWS_HOSTS: ReadonlySet<string> = new Set(['starnews.com.bd', 'www.starnews.com.bd']);
 
@@ -23,7 +22,8 @@ export function normalizeHostname(hostname: string): string {
 
 /**
  * Accept only absolute https: URLs without credentials on the Star News
- * host (starnews.com.bd) or a true subdomain. Strips hash fragments. Throws
+ * hosts (starnews.com.bd and www.starnews.com.bd), using the default HTTPS port.
+ * Strips hash fragments. Throws
  * coded errors that map directly to API error codes.
  */
 export function normalizeArticleUrl(input: string): URL {

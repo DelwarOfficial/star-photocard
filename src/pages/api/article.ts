@@ -2,7 +2,7 @@ import type { APIRoute } from 'astro';
 import { z } from 'zod';
 import { enforceRateLimit, readBoundedJson } from '../../lib/security/requestLimits';
 import { S } from '../../lib/i18n/strings';
-import { readImageSecret } from '../../lib/security/imageSecret';
+import { readImageSecret, workerEnv as loadWorkerEnv } from '../../lib/security/imageSecret';
 import { extractArticle } from '../../lib/article/extractArticle';
 import { normalizeArticleUrl } from '../../lib/article/normalizeArticleUrl';
 import { fetchArticleHtml, probeImage } from '../../lib/security/boundedFetch';
@@ -55,17 +55,7 @@ function mapError(error: unknown): readonly [string, string, number] {
 }
 
 export const POST: APIRoute = async ({ request, clientAddress }) => {
-  // Cloudflare Workers runtime env (Astro v6+/adapter v13+ removed locals.runtime).
-  let workerEnv: Record<string, unknown> = {};
-  try {
-    const mod = (await import('cloudflare:workers').catch(() => null)) as {
-      env?: Record<string, unknown>;
-    } | null;
-    if (mod?.env) workerEnv = mod.env;
-  } catch {
-    workerEnv = {};
-  }
-  return handleArticle(request, clientAddress, workerEnv);
+  return handleArticle(request, clientAddress, await loadWorkerEnv());
 };
 
 export async function handleArticle(request: Request, clientAddress: string | undefined, workerEnv: Record<string, unknown>): Promise<Response> {

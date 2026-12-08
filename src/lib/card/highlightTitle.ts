@@ -1,13 +1,5 @@
 export type TitleToken = Readonly<{ text: string; highlighted: boolean }>;
 
-export function titleFontSize(title: string): number {
-  const count = title.trim() ? title.trim().split(/\s+/u).length : 0;
-  if (count > 20) return 44;
-  if (count > 15) return 52;
-  if (count > 10) return 60;
-  return 75;
-}
-
 export function tokenizeTitle(title: string): TitleToken[][] {
   return title.split(/\r?\n/u).map((line) => tokenizeLine(line));
 }

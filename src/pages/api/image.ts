@@ -1,5 +1,5 @@
 import type { APIRoute } from 'astro';
-import { readImageSecret } from '../../lib/security/imageSecret';
+import { readImageSecret, workerEnv as loadWorkerEnv } from '../../lib/security/imageSecret';
 import { z } from 'zod';
 import { enforceRateLimit } from '../../lib/security/requestLimits';
 import { isStarNewsHost } from '../../lib/article/normalizeArticleUrl';
@@ -16,16 +16,7 @@ function failure(status: number, message: string): Response {
 }
 
 export const GET: APIRoute = async ({ request }) => {
-  let workerEnv: Record<string, unknown> = {};
-  try {
-    const mod = (await import('cloudflare:workers').catch(() => null)) as {
-      env?: Record<string, unknown>;
-    } | null;
-    if (mod?.env) workerEnv = mod.env;
-  } catch {
-    workerEnv = {};
-  }
-  return handleImage(request, workerEnv);
+  return handleImage(request, await loadWorkerEnv());
 };
 
 export async function handleImage(request: Request, workerEnv: Record<string, unknown>): Promise<Response> {

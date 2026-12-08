@@ -3,9 +3,8 @@ import { photoGeometry } from './geometry';
 import type { AdImage, CardState } from './types';
 
 /**
- * Single source of truth for the text/QR layer styles. The React preview
- * passes these objects straight to `style`; the html2canvas exporter applies
- * them with {@link applyStyle}. Geometry comes from the active template only.
+ * Text/QR styles for the React preview. Export captures that preview DOM,
+ * preserving these styles. Geometry comes from the active template only.
  */
 export type LayerStyle = Readonly<Record<string, string | number>>;
 
@@ -177,14 +176,4 @@ export function adCreativeStyle(template: TemplateDefinition, image: AdImage): L
     height: drawn.height,
     maxWidth: 'none',
   };
-}
-
-const UNITLESS = new Set(['fontWeight', 'lineHeight', 'zIndex', 'opacity']);
-
-/** Apply a LayerStyle to a DOM element (numbers become px except unitless properties). */
-export function applyStyle(element: HTMLElement, style: LayerStyle): void {
-  for (const [key, value] of Object.entries(style)) {
-    const css = typeof value === 'number' && !UNITLESS.has(key) ? `${value}px` : String(value);
-    element.style.setProperty(key.replace(/[A-Z]/g, (m) => `-${m.toLowerCase()}`), css);
-  }
 }

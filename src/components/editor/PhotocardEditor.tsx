@@ -37,7 +37,7 @@ type StatusTone = 'info' | 'success' | 'warning' | 'error';
 
 const TITLE_SIZES = Array.from({ length: TITLE_FONT_MAX - TITLE_FONT_MIN + 1 }, (_, i) => i + TITLE_FONT_MIN);
 
-/** Inline sizing for the card + frame; replaces the old fixed 1080 × 1080 CSS. */
+/** Scale native card coordinates into the editor's preview frame. */
 function canvasBox(template: TemplateDefinition, scale: number) {
   const { width, height } = template.canvas;
   return {
@@ -542,12 +542,9 @@ export default function PhotocardEditor({ imageSigningReady = true, sharing }: {
     const snapshot = {
       cardElement,
       state: card,
-      templateSrc: template.src,
-      photoSrc: card.image.src,
-      qrDataUrl: card.qrVisible ? qrDataUrl || null : null,
     };
     return defaultRenderer.render(snapshot);
-  }, [card, template, qrDataUrl]);
+  }, [card, template]);
 
   const download = useCallback(async () => {
     if (!canExport) return;
@@ -1192,7 +1189,6 @@ export default function PhotocardEditor({ imageSigningReady = true, sharing }: {
                     <img src={card.adImage.src} alt={S.ad.alt} draggable={false} style={adCreativeStyle(template, card.adImage) as React.CSSProperties} />
                   </div>
                 )}
-                {/* A render that straddles Dhaka midnight may differ by a day; the client value wins. */}
                 <div className="card-date" style={dateStyle(template) as React.CSSProperties} >
                   {card.publicationDate}
                 </div>

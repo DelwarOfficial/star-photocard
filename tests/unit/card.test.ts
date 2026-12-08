@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { CARD_HEIGHT, CARD_WIDTH, EXPORT_HEIGHT, EXPORT_SCALE, EXPORT_WIDTH, templates, templatesForMode } from '../../src/config/templates';
 import { coverGeometry, clampPhotoOffset, clampToCanvas, effectivePhotoFit, photoGeometry, previewScale } from '../../src/lib/card/geometry';
-import { titleFontSize, tokenizeTitle } from '../../src/lib/card/highlightTitle';
+import { tokenizeTitle } from '../../src/lib/card/highlightTitle';
 import { CATEGORY_PRESETS, normalizePhotoTag, countCodePoints } from '../../src/lib/card/photoTag';
 import { fitPillFontSize } from '../../src/lib/card/layerStyles';
 import { cardReducer, clampZoom, ZOOM_MAX, ZOOM_MIN } from '../../src/lib/card/reducer';
@@ -97,14 +97,6 @@ describe('card geometry', () => {
 });
 
 describe('headline rules', () => {
-  it.each([
-    [10, 75],
-    [11, 60],
-    [16, 52],
-    [21, 44],
-  ])('sizes %s words to %s', (count, size) => {
-    expect(titleFontSize(Array(count).fill('word').join(' '))).toBe(size);
-  });
   it('uses paired explicit highlights', () => {
     expect(tokenizeTitle('A *major story* now')[0]).toContainEqual({ text: 'major story', highlighted: true });
   });

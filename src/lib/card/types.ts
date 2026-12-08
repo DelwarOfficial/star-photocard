@@ -13,7 +13,7 @@ export type AdImage = Readonly<{ src: string; width: number; height: number }>;
 
 export type CardState = Readonly<{
   sourceUrl: string;
-  /** Canonical URL of the last successfully fetched article; the QR encodes this, never raw input. */
+  /** Last fetched canonical URL; the QR uses its recognized short article route, never raw input. */
   articleUrl: string;
   title: string;
   publicationDate: string;
@@ -83,7 +83,7 @@ const baseCardState: CardState = {
 
 /**
  * Convenience default for tests and reducers. Do NOT use it for server rendering:
- * on Cloudflare Workers module-scope code runs with Date.now() === 0, so this
- * constant's date is 1970 there. Components call createCardState() at render time.
+ * its date is evaluated at module load. The editor starts with an empty date
+ * for stable hydration and fills today's Dhaka date after mount.
  */
 export const initialCardState: CardState = createCardState();

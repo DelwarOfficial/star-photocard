@@ -4,8 +4,8 @@ import { defineConfig } from 'astro/config';
 
 export default defineConfig({
   output: 'server',
-  // Stateless app: no Astro sessions or image transforms, so the adapter must not
-  // inject (and auto-provision) SESSION KV or IMAGES bindings on deploy.
+  // No Astro-managed sessions or image transforms: sharing uses its explicit
+  // SHARE_SESSIONS binding, not an auto-provisioned SESSION or IMAGES binding.
   adapter: cloudflare({ imageService: 'passthrough' }),
   session: false,
   integrations: [react()],
