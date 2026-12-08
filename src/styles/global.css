@@ -54,6 +54,11 @@ input,textarea{caret-color:var(--signal)}
 .share-target select{min-width:0}
 .share-target img{border-radius:50%;flex:none}
 .share-panel .status{margin:12px 0 0;overflow-wrap:anywhere}
+.external-share{margin-top:20px;padding-top:16px;border-top:1px solid var(--line)}
+.external-share h3{font-size:.9375rem;margin:0 0 4px}
+.external-share>.button{margin-top:12px;width:100%}
+.external-share .share-actions .button{flex:1 1 8rem;padding-inline:12px}
+.external-share .field-note{overflow-wrap:anywhere}
 @media(min-width:1200px){
   .workspace-sharing{grid-template-columns:minmax(340px,400px) minmax(0,1fr) minmax(252px,300px);gap:20px}
   .workspace-sharing .share-panel{position:sticky;top:16px}

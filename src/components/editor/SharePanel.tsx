@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { shareAvailability } from '../../lib/share/availability';
 import type { ShareProvider } from '../../lib/share/handler';
+import { facebookShareUrl, messengerShareUrl, shareText, whatsappShareUrl } from '../../lib/share/externalShare';
+import { Icon, type IconName } from './Icon';
 
 type Availability = ReturnType<typeof shareAvailability> & { youtubePilot: boolean };
 type Target = { id: string; name: string; avatar?: string };
@@ -23,10 +25,23 @@ async function api<T>(provider: ShareProvider, action: string, init?: RequestIni
   return body.data;
 }
 
-export default function SharePanel({ availability, canExport, defaultCaption, exportBlob, download }: {
+function ExternalLink({ href, enabled, icon, label, onOpen }: {
+  href: string; enabled: boolean; icon: IconName; label: string; onOpen?: () => void;
+}) {
+  const web = href.startsWith('https:');
+  return enabled ? (
+    <a className="button secondary" href={href} onClick={onOpen}
+      {...(web ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>
+      <Icon name={icon} />{label}{web && <span className="visually-hidden"> (opens in a new tab)</span>}
+    </a>
+  ) : <button type="button" className="button secondary" disabled><Icon name={icon} />{label}</button>;
+}
+
+export default function SharePanel({ availability, canExport, defaultCaption, link, exportBlob, download }: {
   availability: Availability;
   canExport: boolean;
   defaultCaption: string;
+  link: string;
   exportBlob: () => Promise<Blob>;
   download: () => Promise<void>;
 }) {
@@ -46,6 +61,16 @@ export default function SharePanel({ availability, canExport, defaultCaption, ex
   const manualYouTube = provider === 'youtube' && (!availability.youtubePilot || manual);
   const facebookPreview = provider === 'facebook' && !availability.facebook;
   const text = caption ?? defaultCaption.slice(0, CAPTION_LIMIT);
+  const [canShareFiles, setCanShareFiles] = useState(false);
+  const [mobile, setMobile] = useState(false);
+  const outgoing = shareText(text, link);
+  const messenger = messengerShareUrl(link, availability.facebookAppId, mobile);
+
+  useEffect(() => {
+    const probe = new File([new Uint8Array(8)], 'card.png', { type: 'image/png' });
+    setCanShareFiles(typeof navigator.canShare === 'function' && navigator.canShare({ files: [probe] }));
+    setMobile(window.matchMedia('(pointer: coarse)').matches);
+  }, []);
 
   const report = useCallback((error: unknown) => {
     if (error instanceof ShareRequestError) {
@@ -137,6 +162,32 @@ export default function SharePanel({ availability, canExport, defaultCaption, ex
     }
   }
 
+  async function shareFile() {
+    if (!canExport || busy) return;
+    setBusy(true);
+    setNotice(undefined);
+    try {
+      const blob = await exportBlob();
+      const name = `star-news-${link.match(/\/(\d+)$/)?.[1] ?? 'photocard'}.png`;
+      await navigator.share({ files: [new File([blob], name, { type: 'image/png' })], text: outgoing });
+      setNotice({ text: 'Card shared.' });
+    } catch (error) {
+      // The person closed the share menu; nothing went wrong.
+      if (!(error instanceof DOMException && error.name === 'AbortError')) {
+        setNotice({ text: 'The share menu did not open. Use the app buttons instead.', error: true });
+      }
+    } finally { setBusy(false); }
+  }
+
+  // Facebook and Messenger take only the link, so put the caption on the clipboard to paste.
+  function copyForPaste() {
+    if (!text) return;
+    navigator.clipboard?.writeText(text).then(
+      () => setNotice({ text: 'Caption copied. Paste it in the post.' }),
+      () => setNotice({ text: 'Copy the caption above, then paste it in the post.' }),
+    );
+  }
+
   if (!tabs.length) return null;
   const selected = targets?.find((item) => item.id === target);
   return (
@@ -206,6 +257,26 @@ export default function SharePanel({ availability, canExport, defaultCaption, ex
           {notice.permalink && <a href={notice.permalink} target="_blank" rel="noopener noreferrer">View post <span className="visually-hidden">(opens in a new tab)</span></a>}
         </p>}
       </div>
+      <section className="external-share" aria-labelledby="external-share-heading">
+        <h3 id="external-share-heading">Send to apps</h3>
+        <p className="field-note">Uses the caption above and the short link {link.replace(/^https:\/\//, '')}.</p>
+        {canShareFiles && (
+          <button type="button" className="button primary" disabled={!canExport || busy} onClick={() => void shareFile()}>
+            <Icon name="share" />Share card…
+          </button>
+        )}
+        <div className="share-actions">
+          <ExternalLink href={facebookShareUrl(link)} enabled={canExport} icon="facebook" label="Facebook" onOpen={copyForPaste} />
+          <ExternalLink href={whatsappShareUrl(outgoing)} enabled={canExport} icon="whatsapp" label="WhatsApp" />
+          {messenger && <ExternalLink href={messenger} enabled={canExport} icon="messenger" label="Messenger" onOpen={copyForPaste} />}
+        </div>
+        <p className="field-note">These apps get the link and caption only. To include the card, download it and attach it.</p>
+        {!manualYouTube && (
+          <button type="button" className="button ghost" disabled={!canExport} onClick={() => void download()}>
+            <Icon name="download" />Download card
+          </button>
+        )}
+      </section>
     </aside>
   );
 }
