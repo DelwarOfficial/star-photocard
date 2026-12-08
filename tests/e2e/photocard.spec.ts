@@ -1006,6 +1006,29 @@ test.describe('photocard generator', () => {
       page.waitForEvent('filechooser'), page.getByLabel('Ad strip at the bottom').click(),
     ]);
     await chooser.setFiles(creative);
+    // Inspect the actual offscreen export scene when it is attached, before
+    // html2canvas rasterizes it. All visible layers must match the preview.
+    await page.evaluate(() => {
+      const scene = (root: Element) => [...root.querySelectorAll<HTMLElement>(
+        '.photo-window,.photo,.card-template,.card-ad,.card-ad img,.card-date,.card-credit:not([hidden]),.card-pill,.card-title,.card-title>div,.card-title span,.qr,.qr img',
+      )].map(element => {
+        const style = getComputedStyle(element);
+        return { text: element.textContent, source: element.getAttribute('src'),
+          box: [element.offsetLeft, element.offsetTop, element.offsetWidth, element.offsetHeight],
+          paint: ['fontFamily', 'fontSize', 'fontWeight', 'lineHeight', 'color', 'textShadow', 'whiteSpace', 'zIndex', 'backgroundColor']
+            .map(key => style[key as keyof CSSStyleDeclaration]),
+        };
+      });
+      new MutationObserver(records => {
+        for (const record of records) for (const added of record.addedNodes) {
+          if (!(added instanceof HTMLElement)) continue;
+          const card = added.querySelector('.card');
+          if (!card || card.closest('.preview-frame')) continue;
+          const preview = document.querySelector('.preview-frame .card')!;
+          document.documentElement.dataset.exportSceneParity = String(JSON.stringify(scene(card)) === JSON.stringify(scene(preview)));
+        }
+      }).observe(document.body, { childList: true });
+    });
     for (const base of templates) {
       await pickerButton(page).click();
       await page.getByRole('option').filter({ has: page.getByText(base.label, { exact: true }) }).click();
@@ -1035,6 +1058,7 @@ test.describe('photocard generator', () => {
         else expect(result.nextHeight, label).toBeGreaterThan(template.titleRegion.height);
         await expect(page.getByRole('button', { name: 'Download PNG' })).toBeEnabled();
         expect(await downloadPng(page)).toMatchObject({ width: CARD_W, height: CARD_H });
+        expect(await page.evaluate(() => document.documentElement.dataset.exportSceneParity), label).toBe('true');
         await page.getByLabel('Headline', { exact: true }).fill(Array(40).fill('বাংলা').join('\n'));
         await page.getByRole('button', { name: 'Fit headline', exact: true }).click();
         await expect(page.getByRole('button', { name: 'Download PNG' })).toBeDisabled();

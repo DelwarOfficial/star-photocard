@@ -1,6 +1,8 @@
 import type { CardState } from './types';
 
 export type ExportSnapshot = Readonly<{
+  /** Frozen preview DOM: the single source of truth for exported layout and paint order. */
+  cardElement: HTMLElement;
   state: CardState;
   templateSrc: string;
   photoSrc: string;

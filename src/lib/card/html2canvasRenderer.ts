@@ -1,177 +1,58 @@
 import html2canvas from 'html2canvas';
 import { EXPORT_SCALE, getTemplate, resolveTemplate } from '../../config/templates';
-import { effectivePhotoFit, framedPhotoGeometry } from './geometry';
 import { titleFits } from './titleBounds';
-import { tokenizeTitle } from './highlightTitle';
-import { hasTag } from './photoTag';
-import { adCreativeStyle, adSlotStyle, applyStyle, CARD_TEXT_WEIGHT, canvasTextMeasure, cardFontFamily, creditStyle, fitPillFontSize, dateStyle, highlightColor, pillStyle, qrStyle, titleStyle } from './layerStyles';
+import { CARD_TEXT_WEIGHT, cardFontFamily } from './layerStyles';
 import { decodeImage, waitForFonts, type CardRenderer, type ExportSnapshot } from './renderer';
 
-/**
- * html2canvas renderer behind the CardRenderer interface.
- * Uses the same bounded photo geometry as the preview. Animated GIF input exports its decoded
- * first frame (browser decoding behavior); documented in README.
- *
- * Text and QR layers take their styles from layerStyles.ts, the same
- * source the preview uses, so the two cannot drift apart.
- */
-
-async function loadCardFonts(family: string): Promise<void> {
-  try {
-    // The off-screen export DOM may use faces the page never requested; load them explicitly.
-    await document.fonts.load(`${CARD_TEXT_WEIGHT} 60px ${family}`);
-  } catch {
-    // Font loading is best-effort; fonts.ready still runs below.
-  }
-}
+/** Export the frozen preview DOM at native resolution. No second layout or layer stack. */
 export class Html2CanvasRenderer implements CardRenderer {
   readonly name = 'html2canvas';
 
   async render(snapshot: ExportSnapshot): Promise<Blob> {
     const template = resolveTemplate(getTemplate(snapshot.state.templateId), snapshot.state.adVisible);
-    const ad = snapshot.state.adVisible ? snapshot.state.adImage : null;
-    const fontFamily = cardFontFamily(snapshot.state.language);
-    await loadCardFonts(fontFamily);
+    try {
+      await document.fonts.load(`${CARD_TEXT_WEIGHT} 60px ${cardFontFamily(snapshot.state.language)}`);
+    } catch { /* fonts.ready below still waits for available fonts. */ }
     await waitForFonts();
-    // Decode assets before snapshotting so export is deterministic. Never swap in a
-    // different photo: a news card with the wrong image must fail loudly instead.
-    const [templateImg, photoImg] = await Promise.all([
-      decodeImage(snapshot.templateSrc).catch(() => {
-        throw new Error('TEMPLATE_UNAVAILABLE');
-      }),
-      template.photo
-        ? decodeImage(snapshot.photoSrc).catch(() => {
-            throw new Error('PHOTO_UNAVAILABLE');
-          })
-        : Promise.resolve(null),
-    ]);
-    if (ad) {
-      await decodeImage(ad.src).catch(() => {
-        throw new Error('AD_UNAVAILABLE');
-      });
-    }
-    if (snapshot.qrDataUrl) {
-      await decodeImage(snapshot.qrDataUrl).catch(() => undefined);
-    }
 
-    const canvasWidth = template.canvas.width;
-    const canvasHeight = template.canvas.height;
+    // Validate the exact assets frozen in the preview; never substitute a photo.
+    await Promise.all([...snapshot.cardElement.querySelectorAll<HTMLImageElement>('img')].map(async image => {
+      try { await decodeImage(image.src); }
+      catch {
+        const code = image.classList.contains('card-template') ? 'TEMPLATE_UNAVAILABLE'
+          : image.classList.contains('photo') ? 'PHOTO_UNAVAILABLE'
+          : image.closest('.card-ad') ? 'AD_UNAVAILABLE' : 'QR_UNAVAILABLE';
+        throw new Error(code);
+      }
+    }));
 
+    const { width, height } = template.canvas;
     const container = document.createElement('div');
     container.setAttribute('aria-hidden', 'true');
-    container.style.cssText = `position:fixed;left:-9999px;top:0;width:${canvasWidth}px;height:${canvasHeight}px;overflow:hidden;background:#fff;`;
-
+    container.style.cssText = `position:fixed;left:-9999px;top:0;width:${width}px;height:${height}px;overflow:hidden;background:#fff;`;
+    const card = snapshot.cardElement;
+    // Zoom and entry animation belong to the editor, not the card artwork.
+    card.classList.remove('card-enter');
+    Object.assign(card.style, { width: `${width}px`, height: `${height}px`, transform: 'none', animation: 'none' });
+    for (const layer of card.querySelectorAll<HTMLElement>('.drag-layer')) {
+      layer.removeAttribute('tabindex');
+      layer.style.outline = 'none';
+    }
+    container.appendChild(card);
     try {
-      const card = document.createElement('div');
-      card.lang = snapshot.state.language;
-      card.style.cssText = `position:relative;width:${canvasWidth}px;height:${canvasHeight}px;overflow:hidden;background:#fff;font-family:${fontFamily},serif;`;
-      container.appendChild(card);
-
-      // Photo layer with explicit geometry in the card's effective fit (cards without a photo window skip it).
-      const photoViewport = template.photo;
-      if (photoViewport && photoImg) {
-        const drawn = framedPhotoGeometry(
-          { width: photoImg.naturalWidth || 1920, height: photoImg.naturalHeight || 1080 },
-          photoViewport,
-          snapshot.state.imageScale,
-          snapshot.state.photoPosition,
-          effectivePhotoFit(template.photoFit, snapshot.state.showWholePhoto),
-        );
-        const photoWindow = document.createElement('div');
-        photoWindow.style.cssText = `position:absolute;left:${photoViewport.x}px;top:${photoViewport.y}px;width:${photoViewport.width}px;height:${photoViewport.height}px;overflow:hidden;`;
-        const photo = document.createElement('img');
-        photo.crossOrigin = 'anonymous';
-        photo.src = photoImg.src;
-        photo.style.cssText = `position:absolute;left:${drawn.x - photoViewport.x}px;top:${drawn.y - photoViewport.y}px;width:${drawn.width}px;height:${drawn.height}px;max-width:none;`;
-        photoWindow.appendChild(photo);
-        card.appendChild(photoWindow);
-      }
-
-      // Template overlay.
-      const overlay = document.createElement('img');
-      overlay.crossOrigin = 'anonymous';
-      overlay.src = templateImg.src;
-      overlay.style.cssText = `position:absolute;inset:0;width:${canvasWidth}px;height:${canvasHeight}px;`;
-      card.appendChild(overlay);
-
-      // Ad creative: fixed slot over the artwork's strip, fitted with the same math as the preview.
-      if (ad) {
-        const slot = document.createElement('div');
-        applyStyle(slot, adSlotStyle(template));
-        const creative = document.createElement('img');
-        creative.src = ad.src;
-        applyStyle(creative, adCreativeStyle(template, ad));
-        slot.appendChild(creative);
-        card.appendChild(slot);
-      }
-
-      // Text layers share their styles with the preview (layerStyles.ts).
-      const date = document.createElement('div');
-      date.textContent = snapshot.state.publicationDate;
-      applyStyle(date, dateStyle(template));
-      card.appendChild(date);
-
-      const credit = creditStyle(template);
-      if (credit && hasTag(snapshot.state.photoCredit)) {
-        const creditEl = document.createElement('div');
-        creditEl.textContent = snapshot.state.photoCredit;
-        applyStyle(creditEl, credit);
-        card.appendChild(creditEl);
-      }
-
-      // Same shrink-to-fit as the preview: long categories never spill out of the baked pill.
-      const pill = pillStyle(template, fitPillFontSize(template, canvasTextMeasure(snapshot.state.photoTag, fontFamily)));
-      if (pill && hasTag(snapshot.state.photoTag)) {
-        const tag = document.createElement('div');
-        tag.textContent = snapshot.state.photoTag;
-        applyStyle(tag, pill);
-        card.appendChild(tag);
-      }
-
-      const title = document.createElement('div');
-      applyStyle(title, titleStyle(template, snapshot.state));
-      const emphasis = highlightColor(template);
-      for (const line of tokenizeTitle(snapshot.state.title)) {
-        const lineEl = document.createElement('div');
-        for (const token of line) {
-          const span = document.createElement('span');
-          span.textContent = token.text;
-          if (token.highlighted) span.style.color = emphasis;
-          lineEl.appendChild(span);
-        }
-        title.appendChild(lineEl);
-      }
-      card.appendChild(title);
-
-      const qr = qrStyle(template, snapshot.state);
-      if (qr && snapshot.state.qrVisible && snapshot.qrDataUrl) {
-        const qrBox = document.createElement('div');
-        applyStyle(qrBox, qr);
-        const qrImg = document.createElement('img');
-        qrImg.src = snapshot.qrDataUrl;
-        qrImg.style.cssText = 'width:100%;height:100%;display:block;';
-        qrBox.appendChild(qrImg);
-        card.appendChild(qrBox);
-      }
-
       document.body.appendChild(container);
-      if (!titleFits(title, snapshot.state.titlePosition, template.titleRegion)) throw new Error('HEADLINE_OVERFLOW');
+      await Promise.all([...card.querySelectorAll<HTMLImageElement>('img')].map(image => image.decode()));
+      const title = card.querySelector<HTMLElement>('.card-title');
+      if (!title || !titleFits(title, snapshot.state.titlePosition, template.titleRegion)) throw new Error('HEADLINE_OVERFLOW');
       const canvas = await html2canvas(card, {
-        backgroundColor: '#ffffff',
-        scale: EXPORT_SCALE,
-        useCORS: true,
-        allowTaint: false,
-        width: canvasWidth,
-        height: canvasHeight,
-        windowWidth: canvasWidth,
-        windowHeight: canvasHeight,
+        backgroundColor: '#ffffff', scale: EXPORT_SCALE,
+        useCORS: true, allowTaint: false,
+        width, height, windowWidth: window.innerWidth, windowHeight: window.innerHeight,
       });
-      const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
+      const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, 'image/png'));
       if (!blob) throw new Error('EXPORT_FAILED');
       return blob;
-    } finally {
-      container.remove();
-    }
+    } finally { container.remove(); }
   }
 }
 

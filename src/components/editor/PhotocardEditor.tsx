@@ -533,7 +533,14 @@ export default function PhotocardEditor({ imageSigningReady = true, sharing }: {
 
   const exportBlob = useCallback(async () => {
     if (titleRef.current && !titleFits(titleRef.current, card.titlePosition, template.titleRegion)) throw new Error('HEADLINE_OVERFLOW');
+    const preview = previewFrameRef.current?.querySelector<HTMLElement>('.card');
+    if (!preview) throw new Error('EXPORT_FAILED');
+    // Freeze the visible card before asynchronous asset loading. The renderer
+    // captures this DOM, rather than rebuilding a subtly different second card.
+    const cardElement = preview.cloneNode(true) as HTMLElement;
+    cardElement.style.fontFamily = getComputedStyle(preview).fontFamily;
     const snapshot = {
+      cardElement,
       state: card,
       templateSrc: template.src,
       photoSrc: card.image.src,

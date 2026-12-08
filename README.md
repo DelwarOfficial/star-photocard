@@ -87,7 +87,7 @@ The diagram shows responsibilities, not exact execution order. Each route applie
 | State model | Immutable card state, reducer actions, template defaults, reset behavior | [types.ts](src/lib/card/types.ts), [reducer.ts](src/lib/card/reducer.ts) |
 | Template registry | Seven base layouts, ad variants, layer bounds, export dimensions | [templates.ts](src/config/templates.ts) |
 | Shared rendering | Photo geometry, text/QR/ad styling, headline bounds, renderer interface | [geometry.ts](src/lib/card/geometry.ts), [layerStyles.ts](src/lib/card/layerStyles.ts), [titleBounds.ts](src/lib/card/titleBounds.ts), [renderer.ts](src/lib/card/renderer.ts) |
-| PNG renderer | Decode assets, wait for fonts, build offscreen DOM, render PNG Blob | [html2canvasRenderer.ts](src/lib/card/html2canvasRenderer.ts) |
+| PNG renderer | Decode assets, wait for fonts, capture the frozen preview DOM, render PNG Blob | [html2canvasRenderer.ts](src/lib/card/html2canvasRenderer.ts) |
 | Article pipeline | URL normalization, inert HTML extraction, image candidate probing | [article.ts](src/pages/api/article.ts), [extractArticle.ts](src/lib/article/extractArticle.ts) |
 | Image pipeline | Signed-token verification, URL revalidation, bounded image delivery | [image.ts](src/pages/api/image.ts), [imageToken.ts](src/lib/security/imageToken.ts) |
 | Runtime safeguards | Request limits, fail-closed rate limiting, bounded outbound requests, hashed cache keys | [security](src/lib/security), [middleware.ts](src/middleware.ts) |
@@ -133,7 +133,7 @@ Custom cards skip the article API. Just In requires a local photo; Breaking News
 
 ### Preview and export contract
 
-The registry defines geometry in **1080 x 1350 layout pixels**, matching the artwork one to one. React preview and the offscreen renderer share geometry and layer-style helpers. The export renderer captures an immutable snapshot, resolves the normal/ad template variant, checks required assets and headline bounds, and produces a PNG at the fixed export size.
+The registry defines geometry in **1080 x 1350 layout pixels**, matching the artwork one to one. Download, Copy and Share export a frozen copy of the actual preview card DOM, preserving its text wrapping, image placement and layer order. The renderer removes editor zoom and entry animation, checks required assets and headline bounds, and produces a PNG at the fixed export size. It does not rebuild a separate card layout.
 
 Advertisement mode changes the artwork and selected layout coordinates while reserving a bottom strip. A creative upload enables it; switching it off restores the normal variant without changing the export dimensions. Keep geometry in the registry rather than introducing independent preview/export coordinates.
 

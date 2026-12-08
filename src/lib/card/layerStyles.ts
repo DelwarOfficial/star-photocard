@@ -160,7 +160,7 @@ export function adSlotStyle(template: TemplateDefinition): LayerStyle {
     overflow: 'hidden',
     background: AD_MATTE,
     // Above the artwork (.card-template is z-index 5), below the text layers (10+).
-    // The export has no z-index stacking: it appends the slot after the artwork instead.
+    // Export preserves this same stack by capturing the frozen preview DOM.
     zIndex: 6,
   };
 }
