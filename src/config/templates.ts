@@ -106,6 +106,10 @@ const title = (x: number, y: number, width: number) => ({
   maxFontSize: TITLE_FONT_MAX,
 });
 
+/** One headline policy for every normal/ad layout: unchanged side margins,
+ * and the full measured vertical band clear of protected artwork. */
+const headlineRegion = (top: number, bottom: number): Rect => rect(48, top, CARD_WIDTH - 96, bottom - top);
+
 // Align the QR with the meta rows, in the open space to the right of the logo.
 const qrAt = (stackCenter: number) => ({ ...rect(950, stackCenter - 44, 88, 88), inset: 7 });
 const pillAt = (x: number, y: number, width: number, height: number) => ({ ...rect(x, y, width, height), fontSize: 30 });
@@ -140,7 +144,7 @@ export const templates: readonly TemplateDefinition[] = [
     dateColor: WHITE,
     photoTag: pillAt(461, 626, 159, 49),
     photoCredit: creditAbove(626),
-    titleRegion: rect(48, 696, 984, 484),
+    titleRegion: headlineRegion(696, 1180),
     title: title(60, 720, 960),
     titleColor: WHITE,
     titleShadow: false,
@@ -152,7 +156,7 @@ export const templates: readonly TemplateDefinition[] = [
       date: dateLeft(1132),
       photoTag: pillAt(461, 602, 159, 49),
       photoCredit: creditAbove(602),
-      titleRegion: rect(48, 668, 984, 382),
+      titleRegion: headlineRegion(668, 1050),
       title: title(60, 686, 960),
       qr: qrAt(1130),
     }),
@@ -173,7 +177,7 @@ export const templates: readonly TemplateDefinition[] = [
     dateColor: WHITE,
     photoTag: null,
     photoCredit: creditAbove(650),
-    titleRegion: rect(48, 670, 984, 510),
+    titleRegion: headlineRegion(670, 1180),
     title: title(60, 700, 960),
     titleColor: WHITE,
     titleShadow: false,
@@ -184,7 +188,7 @@ export const templates: readonly TemplateDefinition[] = [
       photo: photoWindow(0, 653),
       date: dateLeft(1132),
       photoCredit: creditAbove(653),
-      titleRegion: rect(48, 671, 984, 287),
+      titleRegion: headlineRegion(671, 958),
       title: title(60, 691, 960),
       qr: qrAt(1130),
     }),
@@ -205,7 +209,7 @@ export const templates: readonly TemplateDefinition[] = [
     dateColor: WHITE,
     photoTag: pillAt(460, 95, 160, 49),
     photoCredit: creditAbove(1190),
-    titleRegion: rect(48, 160, 984, 362),
+    titleRegion: headlineRegion(160, 522),
     title: title(60, 181, 960),
     titleColor: WHITE,
     titleShadow: false,
@@ -218,7 +222,7 @@ export const templates: readonly TemplateDefinition[] = [
       date: dateLeft(1132),
       photoTag: pillAt(460, 44, 159, 48),
       photoCredit: creditAbove(1062),
-      titleRegion: rect(48, 105, 984, 312),
+      titleRegion: headlineRegion(105, 417),
       title: title(60, 115, 960),
       qr: qrAt(1130),
     }),
@@ -239,7 +243,7 @@ export const templates: readonly TemplateDefinition[] = [
     dateColor: WHITE,
     photoTag: null,
     photoCredit: creditAbove(1224),
-    titleRegion: rect(48, 58, 984, 522),
+    titleRegion: headlineRegion(58, 580),
     title: title(60, 80, 960),
     titleColor: WHITE,
     titleShadow: true,
@@ -269,7 +273,7 @@ export const templates: readonly TemplateDefinition[] = [
     dateColor: WHITE,
     photoTag: null,
     photoCredit: creditAt(22),
-    titleRegion: rect(48, 765, 984, 470),
+    titleRegion: headlineRegion(765, 1235),
     title: title(60, 927, 960),
     titleColor: WHITE,
     titleShadow: true,
@@ -279,7 +283,7 @@ export const templates: readonly TemplateDefinition[] = [
     ad: adVariant('/templates/ad-special-card-bottom.png', {
       photo: photoWindow(0, 1185),
       date: dateLeft(1130),
-      titleRegion: rect(48, 630, 984, 451),
+      titleRegion: headlineRegion(630, 1081),
       title: title(60, 778, 960),
       qr: qrAt(1128),
     }),
@@ -300,7 +304,7 @@ export const templates: readonly TemplateDefinition[] = [
     dateColor: WHITE,
     photoTag: null,
     photoCredit: creditAbove(826),
-    titleRegion: rect(48, 875, 984, 373),
+    titleRegion: headlineRegion(875, 1248),
     title: title(60, 899, 960),
     titleColor: WHITE,
     titleShadow: false,
@@ -312,7 +316,7 @@ export const templates: readonly TemplateDefinition[] = [
       photo: photoWindow(0, 715),
       date: dateLeft(1155),
       photoCredit: creditAbove(694),
-      titleRegion: rect(48, 744, 984, 329),
+      titleRegion: headlineRegion(744, 1073),
       title: title(60, 755, 960),
       // Leave clearance above the ad strip where the date sits lower on this artwork.
       qr: qrAt(1125),
@@ -334,8 +338,9 @@ export const templates: readonly TemplateDefinition[] = [
     dateColor: BLACK,
     photoTag: null,
     photoCredit: null,
-    // The editable headline sits above the baked Breaking News lettering.
-    titleRegion: rect(48, 440, 984, 458),
+    // Use the open vertical space, keeping 64px at the top and clearance
+    // above the baked Breaking News lettering (which begins around y=923).
+    titleRegion: headlineRegion(64, 898),
     title: title(60, 521, 960),
     titleColor: BLACK,
     titleShadow: false,
@@ -344,7 +349,8 @@ export const templates: readonly TemplateDefinition[] = [
     metaRows: 2,
     ad: adVariant('/templates/ad-breaking-news.png', {
       date: dateLeft(1145),
-      titleRegion: rect(48, 348, 984, 457),
+      // The ad artwork's baked lettering starts around y=826.
+      titleRegion: headlineRegion(64, 805),
       title: title(60, 430, 960),
       qr: qrAt(1127),
     }),

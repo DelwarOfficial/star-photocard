@@ -192,13 +192,17 @@ export default function PhotocardEditor({ imageSigningReady = true, sharing }: {
     const node = titleRef.current;
     if (!node) return;
     const position = { x: template.title.x, y: template.title.y };
-    const available = template.titleRegion.y + template.titleRegion.height - position.y;
+    const region = template.titleRegion;
     const previous = node.style.fontSize;
     let size = card.fontSize;
     for (; size > 30; size--) {
       node.style.fontSize = size + 'px';
-      if (node.offsetHeight <= available && node.scrollWidth <= node.clientWidth + 1) break;
+      if (node.offsetHeight <= region.height && node.scrollWidth <= node.clientWidth + 1) break;
     }
+    // Keep the preferred vertical position when possible; otherwise move up
+    // within the safe region before making the headline smaller.
+    node.style.fontSize = size + 'px';
+    position.y = Math.max(region.y, Math.min(position.y, region.y + region.height - node.offsetHeight));
     node.style.fontSize = previous;
     dispatch({ type: 'SET_TITLE_POSITION', position });
     dispatch({ type: 'SET_FONT_SIZE', size });

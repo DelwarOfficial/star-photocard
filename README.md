@@ -18,7 +18,7 @@ The worker checks publishing access again before each post. It accepts the origi
 - Seven portrait templates: five article layouts and two custom layouts, each with an advertisement artwork variant.
 - Article headline, approved photo and category fetched from Star News; content remains editable.
 - Today's Bengali date in Asia/Dhaka, filled after hydration, without a leading zero. The card uses the editable current date, not the article's publication date.
-- Self-hosted Bengali/English card fonts, headline highlighting, a 30-120px size dropdown and a **Fit headline** action. Overflow blocks export.
+- Self-hosted Bengali/English card fonts, headline highlighting, a 30-120px size dropdown and a **Fit headline** action. Every card, including its ad variant, uses its full safe vertical band before shrinking the font. Horizontal bounds stay fixed; the vertical band follows each artwork to protect photos, labels and branding. Overflow blocks export.
 - Photo upload, bounded drag/zoom, photo-credit presets and a **Show whole photo (no crop)** toggle. Templates default to `cover`; the toggle selects `contain` in preview and export.
 - Optional advertisement strip with an uploaded creative. The recommended size is **1080 x 165 pixels**. Ad mode stays off until a creative is provided, and the final card remains 1080 x 1350 pixels.
 - Optional QR codes, PNG download and clipboard copy where supported. Keyboard shortcuts are enabled by default and can be disabled with the checkbox.

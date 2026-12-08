@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { expect, test, type Page } from '@playwright/test';
 import QRCode from 'qrcode';
 import { todayBanglaDate } from '../../src/lib/text/dates';
+import { resolveTemplate, templates } from '../../src/config/templates';
 
 const ARTICLE_URL = 'https://www.starnews.com.bd/bangla-news';
 // Exports share the native 1080 × 1350 layout dimensions.
@@ -964,6 +965,83 @@ test.describe('photocard generator', () => {
     expect(await downloadPng(page)).toMatchObject({ width: CARD_W, height: CARD_H });
     expect(calls).toBe(1);
   });
+  test('Breaking News uses vertical space before shrinking and still protects its branding', async ({ page, isMobile }) => {
+    await open(page);
+    await pickTemplate(page, /Breaking News/);
+    await page.getByLabel('Headline', { exact: true }).fill('গঙ্গা চুক্তির মেয়াদ শেষ\nহতে আর চার দিন,\nআলোচনায় আগ্রহ\nদেখাচ্ছে না ভারত');
+    for (const ad of [false, true]) {
+      if (ad) {
+        const creative = await solidPng(page, '#ffffff', 1080, 165);
+        const [chooser] = await Promise.all([
+          page.waitForEvent('filechooser'), page.getByLabel('Ad strip at the bottom').click(),
+        ]);
+        await chooser.setFiles(creative);
+        await expect(page.getByLabel('Ad strip at the bottom')).toBeChecked();
+      }
+      await page.getByLabel('Exact size', { exact: true }).selectOption('107');
+      await page.getByRole('button', { name: 'Fit headline', exact: true }).click();
+      await expect(page.getByLabel('Exact size', { exact: true })).toHaveValue('107');
+      const bounds = await page.locator('.card-title').evaluate((node: HTMLElement) => ({
+        x: node.offsetLeft, y: node.offsetTop, width: node.offsetWidth, bottom: node.offsetTop + node.offsetHeight,
+      }));
+      expect(bounds.x).toBe(60);
+      expect(bounds.width).toBe(960);
+      expect(bounds.y).toBeGreaterThanOrEqual(64);
+      expect(bounds.y).toBeLessThan(ad ? 348 : 440);
+      expect(bounds.bottom).toBeLessThanOrEqual(ad ? 805 : 898);
+      await expect(page.getByRole('button', { name: 'Download PNG' })).toBeEnabled();
+      await page.locator('.preview-frame').screenshot({ path: `test-results/vertical-fit-${isMobile ? 'mobile' : 'desktop'}-${ad ? 'ad' : 'plain'}.png` });
+      expect(await downloadPng(page)).toMatchObject({ width: CARD_W, height: CARD_H });
+      await page.getByLabel('Headline', { exact: true }).fill(Array(30).fill('বাংলা সংবাদ').join('\n'));
+      await expect(page.getByRole('button', { name: 'Download PNG' })).toBeDisabled();
+      await page.getByLabel('Headline', { exact: true }).fill('গঙ্গা চুক্তির মেয়াদ শেষ\nহতে আর চার দিন,\nআলোচনায় আগ্রহ\nদেখাচ্ছে না ভারত');
+    }
+  });
+
+  test('every normal and ad template uses its full vertical band before shrinking', async ({ page }) => {
+    await mockArticle(page, {});
+    await generate(page);
+    const creative = await solidPng(page, '#ffffff', 1080, 165);
+    const [chooser] = await Promise.all([
+      page.waitForEvent('filechooser'), page.getByLabel('Ad strip at the bottom').click(),
+    ]);
+    await chooser.setFiles(creative);
+    for (const base of templates) {
+      await pickerButton(page).click();
+      await page.getByRole('option').filter({ has: page.getByText(base.label, { exact: true }) }).click();
+      if (await page.getByLabel(/^Photo \(required/).count()) await page.getByLabel(/^Photo \(required/).setInputFiles(UPLOAD_PHOTO);
+      for (const ad of [false, true]) {
+        await page.getByLabel('Ad strip at the bottom').setChecked(ad);
+        await expect(page.getByLabel('Ad strip at the bottom')).toBeChecked({ checked: ad });
+        const template = resolveTemplate(base, ad);
+        await page.getByLabel('Headline', { exact: true }).fill('বাংলা\nবাংলা\nবাংলা');
+        await page.getByLabel('Exact size', { exact: true }).selectOption('120');
+        const before = await page.locator('.card-title').evaluate((node: HTMLElement) => node.offsetHeight);
+        await page.getByRole('button', { name: 'Fit headline', exact: true }).click();
+        const result = await page.locator('.card-title').evaluate((node: HTMLElement) => {
+          const size = parseInt(node.style.fontSize, 10);
+          const bounds = { x: node.offsetLeft, y: node.offsetTop, width: node.offsetWidth, height: node.offsetHeight };
+          node.style.fontSize = `${size + 1}px`;
+          const nextHeight = node.offsetHeight;
+          node.style.fontSize = `${size}px`;
+          return { ...bounds, size, nextHeight };
+        });
+        const label = `${base.id}, ad=${ad}`;
+        expect(result.x, label).toBe(template.title.x);
+        expect(result.width, label).toBe(template.title.width);
+        expect(result.y, label).toBeGreaterThanOrEqual(template.titleRegion.y);
+        expect(result.y + result.height, label).toBeLessThanOrEqual(template.titleRegion.y + template.titleRegion.height);
+        if (before <= template.titleRegion.height) expect(result.size, label).toBe(120);
+        else expect(result.nextHeight, label).toBeGreaterThan(template.titleRegion.height);
+        await expect(page.getByRole('button', { name: 'Download PNG' })).toBeEnabled();
+        expect(await downloadPng(page)).toMatchObject({ width: CARD_W, height: CARD_H });
+        await page.getByLabel('Headline', { exact: true }).fill(Array(40).fill('বাংলা').join('\n'));
+        await page.getByRole('button', { name: 'Fit headline', exact: true }).click();
+        await expect(page.getByRole('button', { name: 'Download PNG' })).toBeDisabled();
+      }
+    }
+  });
+
   test('overflow blocks export and Fit headline resolves recoverable overflow', async ({ page }) => {
     await mockArticle(page, {});
     await generate(page);
