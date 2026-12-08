@@ -244,6 +244,7 @@ Download, Copy and Share call the same renderer. Its frozen preview DOM preserve
 | `IMAGE_TOKEN_SECRET` | Random secret of at least 32 characters; missing/short values disable article-image signing |
 | `ARTICLE_CACHE_TTL_SECONDS` | `300`; positive integer up to 86400, capped at the 600-second image-token lifetime |
 | `IMAGE_CACHE_TTL_SECONDS` | `900`; positive integer up to 86400 |
+| `SITE_PASSWORD` | Optional secret. When set, the editor and its APIs ask for this one shared password (HTTP Basic auth, any user name). Unset means open. Provider callbacks and static files such as `/data-deletion/` stay public |
 | `SHARE_FACEBOOK` | String `true` enables Facebook routes/UI; currently false by default, true in staging/production |
 | `SHARE_FACEBOOK_PREVIEW` | String `true` exposes Facebook setup UI even when publishing is disabled; enabled in production |
 | `SHARE_YOUTUBE` | String `true` exposes YouTube UI; currently false by default, true in staging/production |

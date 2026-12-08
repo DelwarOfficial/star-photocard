@@ -1,7 +1,11 @@
 import { defineMiddleware } from 'astro:middleware';
+import { workerEnv } from './lib/security/imageSecret';
+import { passwordGate } from './lib/security/sitePassword';
 
-export const onRequest = defineMiddleware(async (_context, next) => {
-  const response = await next();
+export const onRequest = defineMiddleware(async (context, next) => {
+  const env = await workerEnv();
+  const password = typeof env.SITE_PASSWORD === 'string' ? env.SITE_PASSWORD : '';
+  const response = (await passwordGate(context.request, password)) ?? await next();
   const headers = new Headers(response.headers);
   headers.set('X-Content-Type-Options', 'nosniff');
   headers.set('Referrer-Policy', 'no-referrer');
