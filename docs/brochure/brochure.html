@@ -1,0 +1,361 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<title>ফটোকার্ড জেনারেটর — পরিচিতি পুস্তিকা</title>
+<meta name="description" content="ফটোকার্ড জেনারেটরের বাংলা পরিচিতি পুস্তিকা">
+<style>
+@font-face{font-family:StarHead;src:url('../../public/fonts/StarNews-Black-V1.5.woff2') format('woff2');font-weight:900}
+@font-face{font-family:StarHead;src:url('../../public/fonts/StarNews-Bold-V1.5.woff2') format('woff2');font-weight:700}
+@font-face{font-family:StarHead;src:url('../../public/fonts/StarNews-SemiBold-V1.5.woff2') format('woff2');font-weight:600}
+@page{size:A4;margin:0}
+:root{
+  --red:#c51f2a;--red-dark:#a71922;--ink:#171717;--muted:#5c5a55;--paper:#f5f1e8;--surface:#fffdf8;
+  --line:#d8d2c6;--yellow:#ffd100;--dark:#24272c;--blue:#185f8d;--green:#1f7a3d;--amber:#8a5a00;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:#888}
+body{font-family:'Nirmala UI','Noto Sans Bengali',sans-serif;color:var(--ink);font-size:10.4pt;line-height:1.55;
+  -webkit-print-color-adjust:exact;print-color-adjust:exact}
+.page{position:relative;width:210mm;height:297mm;overflow:hidden;background:var(--surface);
+  padding:16mm 16mm 20mm;page-break-after:always;break-after:page;margin:0 auto}
+.page:last-child{page-break-after:auto;break-after:auto}
+@media screen{.page{margin:8mm auto;box-shadow:0 4px 18px #0004}}
+h1,h2,h3,.head{font-family:StarHead,'Nirmala UI',sans-serif;line-height:1.25;font-weight:700}
+h2{font-size:22pt;font-weight:900;margin-bottom:2mm}
+h3{font-size:12.5pt;margin-bottom:1.2mm}
+p{margin-bottom:2.4mm}
+.kicker{display:inline-flex;align-items:center;gap:2mm;font-family:StarHead,sans-serif;font-weight:700;font-size:9pt;
+  color:var(--red);letter-spacing:.02em;margin-bottom:2mm}
+.kicker svg{width:3.4mm;height:3.4mm}
+.lead{font-size:11.5pt;color:#333;margin-bottom:5mm;max-width:165mm}
+.muted{color:var(--muted)}
+.small{font-size:8.8pt;line-height:1.5}
+.en{font-family:'Segoe UI','Nirmala UI',sans-serif;font-weight:600;white-space:nowrap}
+.foot{position:absolute;left:16mm;right:16mm;bottom:9mm;display:flex;justify-content:space-between;align-items:center;
+  font-size:8.4pt;color:var(--muted);border-top:.3mm solid var(--line);padding-top:2.5mm}
+.foot .num{font-family:StarHead,sans-serif;font-weight:700;color:var(--ink);font-size:10pt}
+figure{margin:0}
+figure img{display:block;width:100%;border-radius:2.2mm;border:.3mm solid var(--line);background:#fff}
+figcaption{font-size:8.6pt;color:var(--muted);margin-top:1.6mm;line-height:1.45}
+.demo-overlay{position:relative}
+.demo-overlay::after{content:'নমুনা';position:absolute;top:2mm;right:2mm;background:#171717d9;color:#fff;font-size:7.4pt;
+  padding:.4mm 2mm;border-radius:1mm;font-weight:700}
+.demo-overlay.mid::after{top:40%}
+.demo figcaption::before{content:'নমুনা';display:inline-block;background:#171717;color:#fff;font-size:7pt;font-weight:700;
+  padding:0 1.6mm;border-radius:.8mm;margin-right:1.5mm;line-height:1.6}
+.facts{display:grid;grid-template-columns:repeat(4,1fr);gap:3.5mm;margin-top:7mm}
+.facts div{border-top:1mm solid var(--red);padding-top:2.5mm}
+.facts b{display:block;font-family:StarHead,sans-serif;font-weight:900;font-size:19pt;line-height:1.2}
+.facts span{font-size:9.2pt;color:var(--muted)}
+.grid{display:grid;gap:5mm}
+.g2{grid-template-columns:1fr 1fr}
+.g3{grid-template-columns:repeat(3,1fr)}
+.g4{grid-template-columns:repeat(4,1fr)}
+.card{background:#fff;border:.3mm solid var(--line);border-radius:3mm;padding:4mm}
+.pill{display:inline-block;font-size:8pt;font-weight:700;padding:.3mm 2.2mm;border-radius:10mm;line-height:1.6;white-space:nowrap}
+.ok{background:#e3f2e7;color:var(--green)}
+.cfg{background:#fff1cc;color:var(--amber)}
+.man{background:#e6eff6;color:var(--blue)}
+.no{background:#eeeae2;color:#55524c}
+.note{background:var(--paper);border-left:1.2mm solid var(--yellow);border-radius:0 2mm 2mm 0;padding:3mm 4mm;font-size:9.4pt}
+
+/* Cover */
+.cover{background:var(--dark);color:#fff;padding:0}
+.cover .band{height:5mm;background:var(--red)}
+.cover .inner{padding:15mm 16mm 0}
+.brand{display:flex;align-items:center;gap:3mm;font-family:StarHead,sans-serif;font-weight:700;font-size:12pt}
+.brand svg{width:8mm;height:8mm}
+.cover h1{font-size:36pt;font-weight:900;margin:11mm 0 4mm;line-height:1.15}
+.cover h1 span{color:var(--yellow)}
+.cover .value{font-size:14pt;line-height:1.55;color:#e9e6df;max-width:150mm}
+.chips{display:flex;gap:2.5mm;margin-top:6mm;flex-wrap:wrap}
+.chips span{border:.3mm solid #ffffff55;border-radius:10mm;padding:1mm 3.5mm;font-size:9.6pt;color:#fff}
+.hero{position:absolute;left:16mm;right:16mm;bottom:23mm;height:146mm}
+.hero .shot{position:absolute;left:0;top:0;width:160mm;border-radius:3mm;border:1mm solid #ffffff1f;box-shadow:0 6mm 14mm #0007}
+.hero .shot img{display:block;width:100%;border-radius:2mm}
+.hero .cardimg{position:absolute;right:0;bottom:0;width:72mm;border-radius:2mm;box-shadow:0 6mm 16mm #000a;border:.8mm solid #fff}
+.hero .cardimg img{display:block;width:100%}
+.cover .foot{color:#c9c5bc;border-top-color:#ffffff33}
+.cover .foot .num{color:#fff}
+
+/* Problem → solution */
+.ps{display:grid;grid-template-columns:1fr 6mm 1fr;align-items:stretch;gap:0;margin-bottom:3mm}
+.ps .p,.ps .s{padding:3mm 4mm;border-radius:2.5mm;font-size:9.8pt}
+.ps .p{background:#f4ece9;color:#5b2a26}
+.ps .s{background:#e9f3ec;color:#1b4d2c}
+.ps .arrow{display:flex;align-items:center;justify-content:center;color:var(--red);font-weight:700}
+.who{display:grid;grid-template-columns:repeat(4,1fr);gap:3.5mm;margin:3mm 0 6mm}
+.who .card{padding:3.5mm}
+.who b{display:block;font-family:StarHead,sans-serif;font-size:10.5pt;margin-bottom:.8mm}
+.who span{font-size:9pt;color:var(--muted);line-height:1.45;display:block}
+
+/* Feature table */
+table{width:100%;border-collapse:collapse;font-size:9.7pt}
+th{background:var(--dark);color:#fff;text-align:left;font-weight:700;padding:2mm 3mm;font-size:9pt}
+th:first-child{border-radius:2mm 0 0 0}th:last-child{border-radius:0 2mm 0 0}
+td{padding:2.75mm 3mm;border-bottom:.3mm solid var(--line);vertical-align:top;line-height:1.45}
+tr:nth-child(even) td{background:#faf7f0}
+td:first-child{font-weight:700;width:36mm}
+td .arrow{color:var(--red);font-weight:700}
+
+/* Steps */
+.steps{display:grid;grid-template-columns:1fr 1fr;gap:5mm 6mm}
+.step{display:grid;grid-template-columns:9mm 1fr;gap:3mm}
+.step .n{width:9mm;height:9mm;border-radius:2mm;background:var(--yellow);font-family:StarHead,sans-serif;font-weight:900;
+  display:flex;align-items:center;justify-content:center;font-size:13pt}
+.step p{font-size:9.6pt;margin-bottom:1.6mm}
+
+/* Templates */
+.tpl figure img{border-radius:1.6mm}
+.tpl figcaption b{color:var(--ink);font-size:9.2pt}
+.tag{font-size:7.6pt;font-weight:700;color:var(--blue)}
+
+/* Customization */
+.ctl{display:grid;grid-template-columns:repeat(2,1fr);gap:3.5mm}
+.ctl .card{padding:3.8mm 4mm}
+.ctl h3{font-size:11pt;display:flex;align-items:center;gap:2mm}
+.ctl h3 i{display:inline-block;width:2.2mm;height:2.2mm;background:var(--red);transform:rotate(45deg);border-radius:.3mm}
+.ctl p{font-size:9.5pt;margin:0;line-height:1.55}
+
+.status td:first-child{width:auto;font-weight:400}
+.status td:nth-child(2){width:30mm}
+.faq h3{font-size:10.6pt;margin-bottom:.6mm}
+.faq p{font-size:9.2pt;margin-bottom:2.6mm}
+.uses .use{display:grid;grid-template-columns:24mm 1fr;gap:3.5mm;align-items:center;padding:3mm}
+.uses img{width:24mm;border-radius:1.2mm;display:block}
+.uses h3{font-size:10.8pt;margin-bottom:.6mm}
+.uses p{margin:0}
+.uses .use::after{content:none}
+.cta{background:var(--red);color:#fff;border-radius:3mm;padding:5mm 6mm;display:grid;grid-template-columns:1fr 64mm;gap:6mm;align-items:center}
+.cta h2{font-size:17pt;color:#fff;margin-bottom:1.5mm}
+.cta p{color:#ffe9e9;font-size:9.8pt;margin:0}
+.contact{background:#fff;color:var(--ink);border-radius:2.5mm;padding:3.5mm 4mm;font-size:9.2pt;line-height:1.6}
+.contact b{font-family:StarHead,sans-serif}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="star" viewBox="0 0 100 100"><path d="M50 0C54 36 64 46 100 50C64 54 54 64 50 100C46 64 36 54 0 50C36 46 46 36 50 0Z" fill="#c51f2a"/></symbol>
+</defs></svg>
+
+<!-- ১. প্রচ্ছদ -->
+<section class="page cover">
+  <div class="band"></div>
+  <div class="inner">
+    <div class="brand"><svg><use href="#star"/></svg>নিউজরুমের জন্য</div>
+    <h1>ফটোকার্ড<br><span>জেনারেটর</span></h1>
+    <p class="value">সংবাদের লিংক থেকে সোশ্যাল মিডিয়ার ব্র্যান্ডেড ফটোকার্ড। তৈরি, সম্পাদনা আর ডাউনলোড, সবই এক জায়গায়, ব্রাউজারেই।</p>
+    <div class="chips"><span>৭টি টেমপ্লেট</span><span>১০৮০ × ১৩৫০ PNG</span><span>বাংলা শিরোনাম</span><span>ডেস্কটপ ও মোবাইল</span></div>
+  </div>
+  <div class="hero">
+    <div class="shot"><img src="assets/pdf/screens-desktop-editor.jpg" alt="ডেস্কটপে ফটোকার্ড জেনারেটরের এডিটর"></div>
+    <div class="cardimg demo-overlay"><img src="assets/pdf/cards-common-card.jpg" alt="এক্সপোর্ট করা নমুনা কার্ড"></div>
+  </div>
+  <div class="foot"><span>পরিচিতি পুস্তিকা · ডিসেম্বর ২০২৬ · এই পুস্তিকার সব কার্ড ও লেখা নমুনা কনটেন্ট</span><span class="num">১</span></div>
+</section>
+
+<!-- ২. পরিচিতি -->
+<section class="page">
+  <div class="kicker"><svg><use href="#star"/></svg>পরিচিতি</div>
+  <h2>এক নজরে ফটোকার্ড জেনারেটর</h2>
+  <p class="lead">এটি ব্রাউজারে চলা একটি ওয়েব টুল। নির্ধারিত নিউজ সাইটের কোনো সংবাদের লিংক দিলে শিরোনাম, ছবি, বিভাগ আর তারিখ নিজে থেকেই কার্ডে বসে যায়। চাইলে নিজে লিখে কাস্টম কার্ডও বানানো যায়। সবকিছু বদলে নিয়ে কার্ডটি PNG ছবি হিসেবে ডাউনলোড বা কপি করা যায়।</p>
+
+  <h3>কারা ব্যবহার করবেন</h3>
+  <div class="who">
+    <div class="card"><b>সম্পাদক</b><span>সব কার্ডে একই ডিজাইন আর মান বজায় রাখতে</span></div>
+    <div class="card"><b>সাংবাদিক</b><span>নিজের খবরের কার্ড নিজেই বানাতে</span></div>
+    <div class="card"><b>সোশ্যাল মিডিয়া টিম</b><span>প্রতিদিনের পোস্টের কার্ড দ্রুত তৈরি করতে</span></div>
+    <div class="card"><b>বিজ্ঞাপন টিম</b><span>কার্ডের নিচে স্পনসরের বিজ্ঞাপন জুড়তে</span></div>
+  </div>
+
+  <h3>প্রতিদিনের যে কাজগুলো সহজ হয়</h3>
+  <p class="small muted" style="margin-bottom:3mm">বাঁয়ে সাধারণ সমস্যা, ডানে টুলটি কীভাবে সাহায্য করে।</p>
+  <div class="ps"><div class="p">প্রতিটি কার্ডের জন্য আলাদা ডিজাইন সফটওয়্যার খুলতে হয়।</div><div class="arrow">→</div><div class="s">ব্রাউজারেই টেমপ্লেট বাছাই, লেখা বসানো আর ডাউনলোড।</div></div>
+  <div class="ps"><div class="p">শিরোনাম, তারিখ আর বিভাগ বারবার হাতে লিখতে হয়।</div><div class="arrow">→</div><div class="s">লিংক দিলে এগুলো নিজে থেকে পূরণ হয়; আজকের তারিখ বাংলায় বসে যায়।</div></div>
+  <div class="ps"><div class="p">একেকজনের বানানো কার্ড একেক রকম দেখায়।</div><div class="arrow">→</div><div class="s">নির্দিষ্ট টেমপ্লেট, ফন্ট আর রঙে সব কার্ডে একই ব্র্যান্ড।</div></div>
+  <div class="ps"><div class="p">বড় শিরোনাম কার্ডের বাইরে চলে যায়।</div><div class="arrow">→</div><div class="s"><span class="en">Fit headline</span> চাপলে মাপ ঠিক হয়; নিরাপদ সীমা পেরোলে ডাউনলোড বন্ধ থাকে।</div></div>
+  <div class="ps"><div class="p">কার্ড দেখে মূল খবরে যাওয়ার সহজ পথ থাকে না।</div><div class="arrow">→</div><div class="s">কার্ডের QR কোড স্ক্যান করলে সংবাদের ছোট লিংক খোলে।</div></div>
+
+  <div class="note" style="margin-top:5mm">
+    <b>জেনে রাখুন:</b> অ্যাপের মেনু আর বোতাম ইংরেজিতে, কিন্তু কার্ডের সব লেখা বাংলায়। অ্যাপের সঙ্গে মিলিয়ে নিতে সুবিধা হবে বলে এই পুস্তিকায় বোতামের নাম ইংরেজিতেই রাখা হয়েছে, যেমন <span class="en">Generate</span> বা <span class="en">Download PNG</span>। লিংক থেকে কার্ড বানানো যায় শুধু নির্ধারিত নিউজ সাইটের সংবাদ দিয়ে।
+  </div>
+  <div class="facts">
+    <div><b>৭টি</b><span>তৈরি টেমপ্লেট, প্রতিটির বিজ্ঞাপন-সংস্করণসহ</span></div>
+    <div><b>১০৮০ × ১৩৫০</b><span>পিক্সেলের PNG, সোশ্যাল মিডিয়ার ৪:৫ মাপ</span></div>
+    <div><b>১৭টি</b><span>তৈরি বিভাগ, সঙ্গে নিজের লেখার সুযোগ</span></div>
+    <div><b>৭টি</b><span>ছবির ট্যাগ, যেমন সংগৃহীত বা ফাইল ছবি</span></div>
+  </div>
+  <div class="foot"><span>ফটোকার্ড জেনারেটর</span><span class="num">২</span></div>
+</section>
+
+<!-- ৩. ফিচার ও সুবিধা -->
+<section class="page">
+  <div class="kicker"><svg><use href="#star"/></svg>ফিচার ও সুবিধা</div>
+  <h2>কী কী করা যায়, আর তাতে আপনার লাভ</h2>
+  <p class="lead" style="margin-bottom:4mm">প্রতিটি সারিতে আগে ফিচার, তারপর <b>সুবিধা → ব্যবহারকারীর লাভ</b>। এখানের সবকিছু বর্তমান অ্যাপে যাচাই করা।</p>
+  <table>
+    <thead><tr><th>ফিচার</th><th>সুবিধা <span style="color:var(--yellow)">→</span> ব্যবহারকারীর লাভ</th></tr></thead>
+    <tbody>
+      <tr><td>লিংক থেকে কার্ড</td><td>শিরোনাম, ছবি, বিভাগ আর তারিখ নিজে থেকে আসে <span class="arrow">→</span> টাইপ কম, ভুলও কম।</td></tr>
+      <tr><td>৭টি তৈরি টেমপ্লেট</td><td>৫টি সংবাদভিত্তিক আর ২টি কাস্টম লেআউট <span class="arrow">→</span> খবরের ধরন বুঝে ডিজাইন বাছাই, ব্র্যান্ড ঠিক থাকে।</td></tr>
+      <tr><td>শিরোনামে হলুদ হাইলাইট</td><td>*তারকা চিহ্নের* ভেতরের শব্দ হলুদ হয় <span class="arrow">→</span> শিরোনামের মূল কথা আলাদা করে চোখে পড়ে।</td></tr>
+      <tr><td>শিরোনামের মাপ</td><td>৩০ থেকে ১২০ পিক্সেল, সঙ্গে <span class="en">Fit headline</span> <span class="arrow">→</span> ছোট-বড় সব শিরোনাম পরিপাটি দেখায়।</td></tr>
+      <tr><td>ছবি নিয়ন্ত্রণ</td><td>নিজের ছবি আপলোড, ১–৩ গুণ জুম, পুরো ছবি দেখানো, সরানো <span class="arrow">→</span> ছবির সেরা অংশটা কার্ডে রাখা যায়।</td></tr>
+      <tr><td>ছবির গোপনীয়তা</td><td>আপলোড করা ছবি আর বিজ্ঞাপন ব্রাউজারেই থাকে <span class="arrow">→</span> ফাইল সার্ভারে জমা হয় না।</td></tr>
+      <tr><td>বাংলা তারিখ, বিভাগ, ছবির ট্যাগ</td><td>আজকের তারিখ নিজে বসে; ১৭টি বিভাগ আর ৭টি ট্যাগ তৈরি আছে <span class="arrow">→</span> কয়েক ক্লিকে কার্ডের তথ্য পূর্ণ।</td></tr>
+      <tr><td>QR কোড</td><td>সংবাদের কার্ডে মূল খবরের ছোট লিংক <span class="arrow">→</span> পাঠক ফোনে স্ক্যান করে খবরে পৌঁছাতে পারেন।</td></tr>
+      <tr><td>বিজ্ঞাপন স্ট্রিপ</td><td>কার্ডের নিচে ১০৮০ × ১৬৫ মাপের বিজ্ঞাপন <span class="arrow">→</span> স্পনসরড কনটেন্ট একই কার্ডে।</td></tr>
+      <tr><td>ডাউনলোড ও কপি</td><td>১০৮০ × ১৩৫০ পিক্সেলের PNG <span class="arrow">→</span> সরাসরি পোস্ট বা অন্য অ্যাপে পেস্ট।</td></tr>
+      <tr><td>অ্যাপে পাঠানো</td><td>Facebook, WhatsApp, Messenger, Telegram ও X-এ ক্যাপশন আর ছোট লিংক <span class="arrow">→</span> শেয়ারের লেখা আলাদা করে সাজাতে হয় না।</td></tr>
+      <tr><td>কিবোর্ড শর্টকাট</td><td>G, D, C, R আর তীর চিহ্ন <span class="arrow">→</span> নিয়মিত ব্যবহারকারীর কাজ আরও দ্রুত।</td></tr>
+      <tr><td>মোবাইল ও ডেস্কটপ</td><td>ছোট স্ক্রিনেও পুরো এডিটর, ডাউনলোড বোতাম নিচে স্থির <span class="arrow">→</span> অফিসের বাইরেও কার্ড বানানো যায়।</td></tr>
+      <tr><td>পাসওয়ার্ড সুরক্ষা <span class="pill cfg">সেটআপ-নির্ভর</span></td><td>একটি শেয়ার করা পাসওয়ার্ডে এডিটর বন্ধ রাখা যায় <span class="arrow">→</span> শুধু নিজের টিম ব্যবহার করতে পারে।</td></tr>
+    </tbody>
+  </table>
+  <div class="foot"><span>ফটোকার্ড জেনারেটর</span><span class="num">৩</span></div>
+</section>
+
+<!-- ৪. কাজের ধাপ -->
+<section class="page">
+  <div class="kicker"><svg><use href="#star"/></svg>কাজের ধাপ</div>
+  <h2>চার ধাপে একটি কার্ড</h2>
+  <p class="lead">বাঁ পাশে নিয়ন্ত্রণ, মাঝখানে লাইভ প্রিভিউ। প্রতিটি পরিবর্তন সঙ্গে সঙ্গে প্রিভিউতে দেখা যায়।</p>
+  <div style="display:grid;grid-template-columns:1fr 50mm;gap:7mm">
+    <div class="steps" style="grid-template-columns:1fr;gap:4.5mm">
+      <div class="step"><div class="n">১</div><div><h3>টেমপ্লেট বাছাই</h3><p><span class="en">Card type</span> অংশের <span class="en">Template</span> মেনুতে সংবাদের কার্ড (<span class="en">Article</span>) বা কাস্টম কার্ড (<span class="en">Custom</span>) বাছাই করুন। প্রতিটি টেমপ্লেটের ছোট ছবি দেখে বেছে নেওয়া যায়।</p></div></div>
+      <div class="step"><div class="n">২</div><div><h3>লিংক দিন বা নিজে লিখুন</h3><p>সংবাদের লিংক বসিয়ে <span class="en">Generate</span> চাপুন। শিরোনাম, ছবি, বিভাগ আর তারিখ নিজে থেকে আসে। কাস্টম কার্ডে শিরোনাম নিজে লিখুন।</p></div></div>
+      <div class="step"><div class="n">৩</div><div><h3>সম্পাদনা ও প্রিভিউ</h3><p>শিরোনাম, হাইলাইট, ছবি, বিভাগ, তারিখ, QR আর বিজ্ঞাপন ঠিক করুন। ছবি, শিরোনাম বা QR প্রিভিউতে টেনে, তীর চিহ্ন দিয়ে বা দিক-বোতামে সরানো যায়।</p></div></div>
+      <div class="step"><div class="n">৪</div><div><h3>ডাউনলোড, কপি বা শেয়ার</h3><p><span class="en">Download PNG</span> চাপলে ১০৮০ × ১৩৫০ মাপের ছবি নেমে আসে। <span class="en">Copy PNG</span> চাপলে ছবি ক্লিপবোর্ডে যায়। শেয়ার প্যানেল থেকে অ্যাপে পাঠানো যায়।</p></div></div>
+    </div>
+    <figure class="demo-overlay mid"><img src="assets/pdf/screens-mobile-top.jpg" alt="মোবাইলে এডিটর"><figcaption>মোবাইলেও একই এডিটর। প্রিভিউ ওপরে, ডাউনলোড আর কপির বোতাম নিচে স্থির থাকে।</figcaption></figure>
+  </div>
+  <div class="grid g2" style="margin-top:5mm;gap:6mm">
+    <figure><img src="assets/pdf/screens-template-picker.jpg" alt="টেমপ্লেট বাছাইয়ের মেনু" style="height:72mm;object-fit:cover;object-position:top"><figcaption>ধাপ ১: টেমপ্লেট মেনু। সংবাদের কার্ড আর কাস্টম কার্ড আলাদা দলে সাজানো।</figcaption></figure>
+    <figure><img src="assets/pdf/screens-content.jpg" alt="কনটেন্ট অংশ" style="height:72mm;object-fit:cover;object-position:top"><figcaption>ধাপ ২: সংবাদের লিংক, <span class="en">Generate</span> বোতাম আর শিরোনামের ঘর।</figcaption></figure>
+  </div>
+  <div class="foot"><span>ফটোকার্ড জেনারেটর</span><span class="num">৪</span></div>
+</section>
+
+<!-- ৫. টেমপ্লেট -->
+<section class="page">
+  <div class="kicker"><svg><use href="#star"/></svg>টেমপ্লেট</div>
+  <h2>৭টি তৈরি ডিজাইন</h2>
+  <p class="lead">নিচের প্রতিটি ছবি অ্যাপ থেকে সরাসরি ডাউনলোড করা আসল এক্সপোর্ট, শুধু লেখা আর ছবি নমুনা। প্রতিটি টেমপ্লেটের একটি বিজ্ঞাপন-সংস্করণও আছে।</p>
+  <div class="grid g4 tpl" style="gap:4.5mm 4mm">
+    <figure class="demo"><img src="assets/pdf/cards-common-card.jpg" alt=""><figcaption><b>Photo on top</b><br><span class="tag">সংবাদ</span> · ছবি ওপরে, নিচে বিভাগসহ শিরোনাম</figcaption></figure>
+    <figure class="demo"><img src="assets/pdf/cards-common-card-without-details.jpg" alt=""><figcaption><b>Photo on top (no category)</b><br><span class="tag">সংবাদ</span> · একই লেআউট, বিভাগের লেবেল ছাড়া</figcaption></figure>
+    <figure class="demo"><img src="assets/pdf/cards-common-card-bottom.jpg" alt=""><figcaption><b>Photo at bottom</b><br><span class="tag">সংবাদ</span> · শিরোনাম ওপরে, ছবি নিচে</figcaption></figure>
+    <figure class="demo"><img src="assets/pdf/cards-special-card-top.jpg" alt=""><figcaption><b>Full photo, headline on top</b><br><span class="tag">সংবাদ</span> · পুরো কার্ডজুড়ে ছবি</figcaption></figure>
+    <figure class="demo"><img src="assets/pdf/cards-special-card-bottom.jpg" alt=""><figcaption><b>Full photo, headline at bottom</b><br><span class="tag">সংবাদ</span> · পুরো ছবি, শিরোনাম নিচে</figcaption></figure>
+    <figure class="demo"><img src="assets/pdf/cards-just-in.jpg" alt=""><figcaption><b>Just In</b><br><span class="tag">কাস্টম · ছবি লাগবে</span> · লাল “সদ্যপ্রাপ্ত” ব্যানার</figcaption></figure>
+    <figure class="demo"><img src="assets/pdf/cards-breaking-news.jpg" alt=""><figcaption><b>Breaking News</b><br><span class="tag">কাস্টম · ছবি ছাড়া</span> · হলুদ পটভূমিতে “ব্রেকিং নিউজ”</figcaption></figure>
+    <figure class="demo"><img src="assets/pdf/cards-common-card-ad.jpg" alt=""><figcaption><b>বিজ্ঞাপন-সংস্করণ</b><br><span class="tag">যেকোনো টেমপ্লেট</span> · নিচে স্পনসরের স্ট্রিপ</figcaption></figure>
+  </div>
+  <div class="note" style="margin-top:6mm">
+    <h3 style="font-size:11pt">কোনটি কখন?</h3>
+    <p style="margin:0"><b>সংবাদ</b> টেমপ্লেট লিংক থেকে পূরণ হয়, তাই প্রকাশিত খবরের জন্য সুবিধাজনক। <b>কাস্টম</b> টেমপ্লেটে নিজে লেখা হয়, যেমন জরুরি ঘোষণা বা সদ্য পাওয়া খবর, যার লিংক এখনো নেই। <span class="en">Just In</span>-এ নিজের ছবি লাগে, <span class="en">Breaking News</span>-এ ছবি লাগে না। বর্তমান টেমপ্লেটগুলো বাংলা শিরোনামের জন্য তৈরি।</p>
+  </div>
+  <div class="foot"><span>নমুনা কার্ডের ছবিটি একটি আঁকা প্রতীকী ছবি, তাই ট্যাগে “প্রতীকী ছবি” লেখা</span><span class="num">৫</span></div>
+</section>
+
+<!-- ৬. কাস্টমাইজেশন -->
+<section class="page">
+  <div class="kicker"><svg><use href="#star"/></svg>কাস্টমাইজেশন</div>
+  <h2>যা যা বদলানো যায়</h2>
+  <p class="lead" style="margin-bottom:4mm">টেমপ্লেটের ব্র্যান্ড অংশ একই থাকে। খবরের অংশগুলো আপনি নিজের মতো সাজাতে পারেন।</p>
+  <div style="display:grid;grid-template-columns:1fr 50mm;gap:6mm">
+    <div class="ctl" style="gap:4.5mm">
+      <div class="card"><h3><i></i>লেখা</h3><p>বাংলা শিরোনাম; লাইন ভাঙা যেমন লিখবেন তেমন থাকে। *তারকা চিহ্নে* হলুদ হাইলাইট; না দিলে কিছু অংশ নিজে থেকে হাইলাইট হয়। মাপ ৩০–১২০ পিক্সেল।</p></div>
+      <div class="card"><h3><i></i>ছবি</h3><p>JPG, PNG, WebP বা GIF, সর্বোচ্চ ৮ MB। ১–৩ গুণ জুম, টেনে সরানো, অথবা <span class="en">Show whole photo</span> দিয়ে না কেটে পুরো ছবি।</p></div>
+      <div class="card"><h3><i></i>তারিখ</h3><p>আজকের তারিখ বাংলায় নিজে বসে, যেমন “৮ ডিসেম্বর ২০২৬”। বদলানো যায়; <span class="en">Today</span> চাপলে আবার আজকের তারিখ।</p></div>
+      <div class="card"><h3><i></i>বিভাগ (হলুদ লেবেল)</h3><p>জাতীয়, রাজনীতি, খেলা, বিনোদনসহ ১৭টি তৈরি বিভাগ, অথবা ৪০ অক্ষরের মধ্যে নিজের লেখা। লিংক থেকে নিজে আসে।</p></div>
+      <div class="card"><h3><i></i>ছবির ট্যাগ</h3><p>ছবির কোণে ছোট লেবেল: সংগৃহীত, এআই ছবি, ফাইল ছবি, প্রতীকী ছবি, সৌজন্য ছবিসহ ৭টি তৈরি ট্যাগ, অথবা নিজের লেখা।</p></div>
+      <div class="card"><h3><i></i>QR কোড</h3><p>চালু বা বন্ধ করা যায়। সংবাদের কার্ডে মূল খবরের ছোট লিংক, কাস্টম কার্ডে সাইটের মূল ঠিকানা খোলে। অবস্থানও বদলানো যায়।</p></div>
+      <div class="card"><h3><i></i>বিজ্ঞাপন স্ট্রিপ</h3><p><span class="en">Ad strip at the bottom</span> চালু করে বিজ্ঞাপনের ছবি দিন (JPG, PNG বা WebP)। প্রস্তাবিত মাপ ১০৮০ × ১৬৫; ছবি না কেটে স্ট্রিপে বসে।</p></div>
+      <div class="card"><h3><i></i>অবস্থান ও রিসেট</h3><p>ছবি, শিরোনাম আর QR আলাদাভাবে ১ পিক্সেল (Shift চাপলে ১০) করে সরানো যায়। এক ক্লিকে টেমপ্লেটের আগের অবস্থায় ফেরা যায়।</p></div>
+    </div>
+    <div>
+      <figure><img src="assets/pdf/screens-layout.jpg" alt="Layout অংশ" style="height:112mm;object-fit:cover;object-position:top"><figcaption><span class="en">Layout</span> অংশ: QR, বিজ্ঞাপন স্ট্রিপ আর লেয়ার সরানোর বোতাম।</figcaption></figure>
+      <figure style="margin-top:4mm"><img src="assets/pdf/screens-details.jpg" alt="Details অংশ"><figcaption><span class="en">Details</span> অংশ: তারিখ, বিভাগ আর ছবির ট্যাগ।</figcaption></figure>
+    </div>
+  </div>
+  <div class="note" style="margin-top:6mm"><b>কিবোর্ড শর্টকাট:</b> <span class="en">G</span> লিংক থেকে কার্ড, <span class="en">D</span> ডাউনলোড, <span class="en">C</span> কপি, <span class="en">R</span> নতুন করে শুরু, আর তীর চিহ্ন দিয়ে বাছাই করা লেয়ার সরানো। চাইলে শর্টকাট বন্ধও রাখা যায়।</div>
+  <div class="foot"><span>ফটোকার্ড জেনারেটর</span><span class="num">৬</span></div>
+</section>
+
+<!-- ৭. প্রিভিউ, এক্সপোর্ট ও শেয়ার -->
+<section class="page">
+  <div class="kicker"><svg><use href="#star"/></svg>প্রিভিউ, এক্সপোর্ট ও শেয়ার</div>
+  <h2>যেমন দেখবেন, তেমনই পাবেন</h2>
+  <p class="lead" style="margin-bottom:4mm">প্রিভিউতে যা দেখা যায়, এক্সপোর্টও ঠিক তেমন হয়। শিরোনাম বা ছবি বাকি থাকলে ডাউনলোড বোতাম বন্ধ থাকে, আর কী বাকি আছে তা লেখা থাকে।</p>
+  <div style="display:grid;grid-template-columns:1fr 46mm;gap:6mm">
+    <div>
+      <table style="margin-bottom:5mm">
+        <thead><tr><th>এক্সপোর্ট</th><th>বিবরণ</th></tr></thead>
+        <tbody>
+          <tr><td>মাপ</td><td>১০৮০ × ১৩৫০ পিক্সেল (৪:৫ অনুপাত), সব টেমপ্লেটে একই</td></tr>
+          <tr><td>ফরম্যাট</td><td>PNG ছবি</td></tr>
+          <tr><td><span class="en">Download PNG</span></td><td>সব আধুনিক ব্রাউজারে কাজ করে</td></tr>
+          <tr><td><span class="en">Copy PNG</span></td><td>নিরাপদ (HTTPS) সংযোগ আর ছবি-ক্লিপবোর্ড সমর্থন করে এমন ব্রাউজারে</td></tr>
+        </tbody>
+      </table>
+      <h3>শেয়ার: কোনটি কোন অবস্থায়</h3>
+      <table class="status">
+        <thead><tr><th>ফিচার</th><th>অবস্থা</th></tr></thead>
+        <tbody>
+          <tr><td><b>Facebook, WhatsApp, Messenger, Telegram, X</b><br>ক্যাপশন আর ছোট লিংক নিয়ে অ্যাপ খোলে। কার্ডের ছবি নিজে যুক্ত করতে হয়।</td><td><span class="pill ok">চালু</span></td></tr>
+          <tr><td><b><span class="en">Share card…</span> (মোবাইল)</b><br>যে ব্রাউজার ফাইল শেয়ার সমর্থন করে, সেখানে ছবিসহ ফোনের শেয়ার মেনু খোলে।</td><td><span class="pill cfg">ডিভাইস-নির্ভর</span></td></tr>
+          <tr><td><b>Facebook Page-এ সরাসরি পোস্ট</b><br>Meta অ্যাপ সেটআপ লাগে। এখন শুধু অ্যাপে ভূমিকা পাওয়া অ্যাকাউন্ট নিজেদের Page দেখতে পায়; সবার জন্য খুলতে Meta-র অনুমোদন (App Review) লাগবে।</td><td><span class="pill cfg">সেটআপ-নির্ভর</span></td></tr>
+          <tr><td><b>Messenger (ডেস্কটপ)</b><br>Meta App ID সেট থাকলে বোতামটি দেখা যায়।</td><td><span class="pill cfg">সেটআপ-নির্ভর</span></td></tr>
+          <tr><td><b>YouTube Community</b><br><span class="en">Download card</span>, <span class="en">Copy caption</span>, তারপর YouTube খুলে নিজে পোস্ট।</td><td><span class="pill man">হাতে করে</span></td></tr>
+          <tr><td><b>YouTube-এ সরাসরি পোস্ট</b><br>বর্তমান সংস্করণে বন্ধ। এটি ভবিষ্যতের সম্ভাবনা, প্রতিশ্রুতি নয়।</td><td><span class="pill no">এখন নেই</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <figure><img src="assets/pdf/screens-share-panel.jpg" alt="শেয়ার প্যানেল"><figcaption>শেয়ার প্যানেল। নমুনা ক্যাপশন দেওয়া; কোনো অ্যাকাউন্ট সংযুক্ত নেই।</figcaption></figure>
+  </div>
+  <div class="foot"><span>সরাসরি পোস্টে কার্ডটি আমাদের সার্ভার হয়ে Facebook-এ যায়; বাকি সব ক্ষেত্রে ছবি ব্রাউজারেই থাকে</span><span class="num">৭</span></div>
+</section>
+
+<!-- ৮. ব্যবহার, প্রশ্নোত্তর ও যোগাযোগ -->
+<section class="page">
+  <div class="kicker"><svg><use href="#star"/></svg>ব্যবহারের ক্ষেত্র</div>
+  <h2>কোথায় কাজে লাগে</h2>
+  <p class="small muted" style="margin:-1mm 0 0">পাশের ছোট ছবিগুলো নমুনা কনটেন্টে তৈরি আসল এক্সপোর্ট।</p>
+  <div class="grid g2 uses" style="gap:3.5mm;margin:3mm 0 6mm">
+    <div class="card use"><img src="assets/pdf/cards-common-card-bottom.jpg" alt=""><div><h3>প্রতিদিনের খবর</h3><p class="small">লিংক দিয়ে সংবাদের ৫টি টেমপ্লেটের যেকোনোটিতে কার্ড।</p></div></div>
+    <div class="card use"><img src="assets/pdf/cards-breaking-news.jpg" alt=""><div><h3>ব্রেকিং নিউজ</h3><p class="small"><span class="en">Breaking News</span> বা <span class="en">Just In</span> কাস্টম কার্ডে নিজে লিখে।</p></div></div>
+    <div class="card use"><img src="assets/pdf/cards-special-card-top.jpg" alt=""><div><h3>সোশ্যাল পোস্ট</h3><p class="small">৪:৫ মাপের PNG, সঙ্গে ক্যাপশন আর ছোট লিংক।</p></div></div>
+    <div class="card use"><img src="assets/pdf/cards-common-card-ad.jpg" alt=""><div><h3>স্পনসরড কনটেন্ট</h3><p class="small">কার্ডের নিচে বিজ্ঞাপন স্ট্রিপে স্পনসরের ছবি।</p></div></div>
+  </div>
+
+  <div class="kicker"><svg><use href="#star"/></svg>প্রশ্নোত্তর</div>
+  <div class="grid g2 faq" style="gap:0 7mm">
+    <div>
+      <h3>কিছু ইনস্টল করতে হবে?</h3><p>না। ব্রাউজারে খুললেই চলে, ডেস্কটপ বা মোবাইলে।</p>
+      <h3>অন্য ওয়েবসাইটের লিংক দেওয়া যাবে?</h3><p>না, লিংক থেকে কার্ড হয় শুধু নির্ধারিত নিউজ সাইটের সংবাদ দিয়ে। কাস্টম কার্ডে যেকোনো লেখা নিজে বসানো যায়।</p>
+      <h3>আপলোড করা ছবি কোথায় যায়?</h3><p>ছবি আর বিজ্ঞাপন আপনার ব্রাউজারেই থাকে। শুধু Facebook Page-এ সরাসরি পোস্ট করলে তৈরি কার্ডটি Facebook-এ পাঠানো হয়।</p>
+    </div>
+    <div>
+      <h3>কার্ডের মাপ বদলানো যায়?</h3><p>বর্তমানে একটিই মাপ: ১০৮০ × ১৩৫০ পিক্সেল PNG।</p>
+      <h3>ভুল করলে কী হবে?</h3><p><span class="en">Reset</span> চাপলে নতুন করে শুরু হয়; লেআউট রিসেটে শুধু অবস্থান আগের মতো হয়।</p>
+      <h3>বাইরের কেউ কি এডিটর খুলতে পারবে?</h3><p>পাসওয়ার্ড সেট করা থাকলে পাসওয়ার্ড ছাড়া এডিটর খোলে না।</p>
+    </div>
+  </div>
+
+  <div class="cta" style="margin-top:4mm">
+    <div>
+      <h2>আপনার নিউজরুমে দেখতে চান?</h2>
+      <p>আমাদের সঙ্গে যোগাযোগ করুন। আপনার টিমের সামনে চালিয়ে দেখাব কীভাবে লিংক থেকে কার্ড তৈরি হয়।</p>
+    </div>
+    <div class="contact" id="contact">
+      <b>যোগাযোগ</b><br>
+      <span class="muted">[যোগাযোগের তথ্য যাচাইয়ের পর যোগ হবে]</span>
+    </div>
+  </div>
+  <p class="small muted" style="margin-top:4mm"><b>চিহ্নের অর্থ:</b> <span class="pill ok">চালু</span> বর্তমান অ্যাপে যাচাই করা · <span class="pill cfg">সেটআপ-নির্ভর</span> বা <span class="pill cfg">ডিভাইস-নির্ভর</span> সেটিং বা ব্রাউজারের ওপর নির্ভর করে · <span class="pill man">হাতে করে</span> কিছু ধাপ নিজে করতে হয় · <span class="pill no">এখন নেই</span> বর্তমান সংস্করণে নেই।</p>
+  <div class="foot"><span>ফটোকার্ড জেনারেটর</span><span class="num">৮</span></div>
+</section>
+</body>
+</html>

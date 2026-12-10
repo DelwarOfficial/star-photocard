@@ -7,7 +7,7 @@ export type ImageGeometry = Readonly<Rect & { scale: number }>;
 
 export type { PhotoFit };
 
-function coverZoom(zoom: number): number {
+function zoomFactor(zoom: number): number {
   return Number.isFinite(zoom) ? Math.max(1, zoom) : 1;
 }
 
@@ -36,7 +36,7 @@ export function photoGeometry(
   const sx = viewport.width / image.width;
   const sy = viewport.height / image.height;
   const baseScale = fit === 'contain' ? Math.min(sx, sy) : Math.max(sx, sy);
-  const scale = baseScale * (fit === 'contain' ? 1 : coverZoom(zoom));
+  const scale = baseScale * zoomFactor(zoom);
   const width = image.width * scale;
   const height = image.height * scale;
   return {
@@ -66,8 +66,9 @@ export function previewScale(width: number, height = Number.POSITIVE_INFINITY, c
 }
 
 /**
- * Contain can redistribute the existing letterbox space. Cover can pan only
- * within the extra margins created by zoom, keeping the default framing fixed.
+ * Cover pans only within the extra margins created by zoom, keeping the default
+ * framing fixed. Contain gets half the gap between the zoomed photo and the window
+ * per axis: smaller, it moves inside the letterbox; larger, it pans without a gap.
  */
 export function clampPhotoOffset(
   image: Readonly<{ width: number; height: number }>,
@@ -76,10 +77,10 @@ export function clampPhotoOffset(
   offset: Point,
   fit: PhotoFit = 'cover',
 ): Point {
+  const drawn = photoGeometry(image, viewport, zoom, undefined, fit);
   const base = photoGeometry(image, viewport, 1, undefined, fit);
-  const extra = coverZoom(zoom) - 1;
-  const slackX = fit === 'contain' ? Math.max(0, viewport.width - base.width) / 2 : base.width * extra / 2;
-  const slackY = fit === 'contain' ? Math.max(0, viewport.height - base.height) / 2 : base.height * extra / 2;
+  const slackX = fit === 'contain' ? Math.abs(viewport.width - drawn.width) / 2 : (drawn.width - base.width) / 2;
+  const slackY = fit === 'contain' ? Math.abs(viewport.height - drawn.height) / 2 : (drawn.height - base.height) / 2;
   // Binary subpixels keep integer nudges reversible after a fractional drag.
   // Round the bounds inward so quantization cannot expose or clip an edge.
   const clampAxis = (value: number, slack: number) => {

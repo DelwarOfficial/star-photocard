@@ -138,7 +138,7 @@ export const S = {
   },
   wholePhoto: {
     label: 'Show whole photo (no crop)',
-    help: 'Fits the entire photo inside the frame and locks zoom. Off: zoom in to pan a photo that fills the frame.',
+    help: 'Fits the entire photo inside the frame; zoom in from there to enlarge it. Off: the photo fills the frame.',
   },
   zoom: {
     label: (zoom: string, min: number, max: number) => `Photo zoom: ${zoom}× (${min}–${max})`,

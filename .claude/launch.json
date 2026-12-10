@@ -4,8 +4,29 @@
     {
       "name": "workers",
       "runtimeExecutable": "npx",
-      "runtimeArgs": ["wrangler", "dev", "--ip", "127.0.0.1", "--port", "8790"],
+      "runtimeArgs": [
+        "wrangler",
+        "dev",
+        "--ip",
+        "127.0.0.1",
+        "--port",
+        "8790"
+      ],
       "port": 8790
+    },
+    {
+      "name": "astro-dev",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "dev",
+        "--",
+        "--port",
+        "4321",
+        "--host",
+        "127.0.0.1"
+      ],
+      "port": 4321
     }
   ]
 }

@@ -598,7 +598,6 @@ export default function PhotocardEditor({ imageSigningReady = true, sharing }: {
   const loading = card.loadStatus === 'loading';
   /** Zoom and re-clamp the pan so zooming out never exposes the window behind the photo. */
   const setZoom = (scale: number) => {
-    if (photoFit === 'contain') return;
     const next = clampZoom(scale);
     dispatch({ type: 'SET_IMAGE_SCALE', scale: next });
     if (template.photo && photoSize) {
@@ -896,7 +895,6 @@ export default function PhotocardEditor({ imageSigningReady = true, sharing }: {
               {template.photo && (
                 <RangeField
                   id="zoom-range"
-                  disabled={photoFit === 'contain'}
                   label={S.zoom.label(card.imageScale.toFixed(1), ZOOM_MIN, ZOOM_MAX)}
                   min={ZOOM_MIN}
                   max={ZOOM_MAX}
@@ -909,7 +907,7 @@ export default function PhotocardEditor({ imageSigningReady = true, sharing }: {
                       type="button"
                       className="chip"
                       aria-label={S.zoom.out}
-                      disabled={photoFit === 'contain' || card.imageScale <= ZOOM_MIN}
+                      disabled={card.imageScale <= ZOOM_MIN}
                       onClick={() => setZoom(card.imageScale - ZOOM_STEP)}
                     >
                       <Icon name="minus" />
@@ -920,7 +918,7 @@ export default function PhotocardEditor({ imageSigningReady = true, sharing }: {
                       type="button"
                       className="chip"
                       aria-label={S.zoom.in}
-                      disabled={photoFit === 'contain' || card.imageScale >= ZOOM_MAX}
+                      disabled={card.imageScale >= ZOOM_MAX}
                       onClick={() => setZoom(card.imageScale + ZOOM_STEP)}
                     >
                       <Icon name="plus" />

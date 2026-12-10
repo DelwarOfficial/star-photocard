@@ -58,10 +58,14 @@ describe('card geometry', () => {
 
         const containedOffset = clampPhotoOffset(image, viewport, zoom, target, 'contain');
         const contain = photoGeometry(image, viewport, zoom, containedOffset, 'contain');
-        expect(contain.x).toBeGreaterThanOrEqual(viewport.x - 1e-6);
-        expect(contain.y).toBeGreaterThanOrEqual(viewport.y - 1e-6);
-        expect(contain.x + contain.width).toBeLessThanOrEqual(viewport.x + viewport.width + 1e-6);
-        expect(contain.y + contain.height).toBeLessThanOrEqual(viewport.y + viewport.height + 1e-6);
+        // Per axis: a photo smaller than the window stays inside it; a larger one leaves no gap.
+        for (const [pos, size, start, span] of <[number, number, number, number][]>[
+          [contain.x, contain.width, viewport.x, viewport.width],
+          [contain.y, contain.height, viewport.y, viewport.height],
+        ]) {
+          const lo = Math.min(start, pos), hi = Math.max(start + span, pos + size);
+          expect(hi - lo).toBeCloseTo(Math.max(span, size), 3);
+        }
       }
     }
   });
@@ -72,11 +76,27 @@ describe('card geometry', () => {
     expect(clampPhotoOffset(image, viewport, 1, { x: -10, y: 10 })).toEqual(center);
     for (const fit of ['cover', 'contain'] as const) {
       const left = clampPhotoOffset(image, viewport, 1.5, { x: -10, y: -10 }, fit);
-      expect(left).toEqual({ x: fit === 'cover' ? -10 : 0, y: -10 });
+      expect(left).toEqual({ x: -10, y: -10 });
       expect(clampPhotoOffset(image, viewport, 1.5, { x: left.x + 10, y: left.y + 10 }, fit)).toEqual(center);
       const dragged = clampPhotoOffset(image, viewport, 1.5, { x: 0.1, y: -0.3 }, fit);
       const nudged = clampPhotoOffset(image, viewport, 1.5, { x: dragged.x - 10, y: dragged.y - 10 }, fit);
       expect(clampPhotoOffset(image, viewport, 1.5, { x: nudged.x + 10, y: nudged.y + 10 }, fit)).toEqual(dragged);
+    }
+  });
+  it.each([
+    ['wide', { width: 1920, height: 1080 }],
+    ['tall', { width: 800, height: 1600 }],
+  ])('zooms a %s photo under contain from the fitted size', (_, image) => {
+    const viewport = { x: 0, y: 429, width: 1080, height: 633 };
+    const fitted = photoGeometry(image, viewport, 1, undefined, 'contain');
+    expect(Math.max(fitted.width / viewport.width, fitted.height / viewport.height)).toBeCloseTo(1, 5);
+    for (const zoom of [1, 2, 3]) {
+      const drawn = photoGeometry(image, viewport, zoom, undefined, 'contain');
+      expect(drawn.width).toBeCloseTo(fitted.width * zoom, 5);
+      expect(drawn.height).toBeCloseTo(fitted.height * zoom, 5);
+      const far = clampPhotoOffset(image, viewport, zoom, { x: 9999, y: -9999 }, 'contain');
+      expect(Math.abs(far.x)).toBeCloseTo(Math.abs(viewport.width - drawn.width) / 2, 2);
+      expect(Math.abs(far.y)).toBeCloseTo(Math.abs(viewport.height - drawn.height) / 2, 2);
     }
   });
   it('keeps title and QR inside the active canvas', () => {
